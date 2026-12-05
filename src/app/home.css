@@ -295,23 +295,25 @@ html[data-theme="light"] .ve-nav.is-scrolled {
 }
 
 .ve-btn--primary {
-  background: #f7f8fa;
-  color: #07090e;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.8);
+  background: linear-gradient(180deg, #a7c3ff 0%, #7fa7ff 100%);
+  color: #050810;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 12px 28px -16px rgba(110, 150, 255, 0.65);
 }
 
 .ve-btn--primary:hover {
-  background: #ffffff;
+  background: linear-gradient(180deg, #b9cfff 0%, #93b5ff 100%);
 }
 
 html[data-theme="light"] .ve-btn--primary {
-  background: #0c0d10;
+  background: linear-gradient(180deg, #3a74ef 0%, #2b5fd8 100%);
   color: #ffffff;
-  box-shadow: 0 8px 20px -12px rgba(10, 12, 20, 0.5);
+  border-color: rgba(10, 20, 50, 0.12);
+  box-shadow: 0 10px 22px -14px rgba(28, 64, 160, 0.6);
 }
 
 html[data-theme="light"] .ve-btn--primary:hover {
-  background: #20222a;
+  background: linear-gradient(180deg, #4a82f7 0%, #3369e2 100%);
 }
 
 .ve-btn--ghost {

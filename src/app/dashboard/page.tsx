@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
     Key, Plus, Trash2, Copy, Check, LogOut, User,
-    Settings, Webhook, Eye, EyeOff, X, AlertCircle
+    Settings, Webhook as WebhookIcon, X, AlertCircle, Zap, Sun, Moon, Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Script from 'next/script';
+import './dashboard.css';
 
 declare global {
     interface Window {
@@ -43,6 +43,147 @@ interface Webhook {
     created_at: number;
 }
 
+type Theme = 'dark' | 'light';
+
+type Notice = {
+    kind: 'success' | 'error';
+    message: string;
+};
+
+function TelegramIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10" fill="#24A1DE" />
+            <path
+                d="M9.6 17.85l.26-3.95 7.16-6.45c.31-.28-.07-.43-.48-.18l-8.84 5.57-3.82-1.19c-.82-.23-.83-.8.18-1.2l14.9-5.75c.68-.31 1.34.17 1.08 1.22l-2.54 11.96c-.18.85-.69 1.06-1.4.66l-3.72-2.74-1.85 1.8c-.21.21-.39.39-.77.39z"
+                fill="#FFFFFF"
+            />
+        </svg>
+    );
+}
+
+function GoogleIcon() {
+    return (
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+                d="M21.6 12.23c0-.71-.06-1.4-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.9-1.75 2.98-4.33 2.98-7.35z"
+                fill="#4285F4"
+            />
+            <path
+                d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.24-2.5c-.9.6-2.04.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.59A10 10 0 0 0 12 22z"
+                fill="#34A853"
+            />
+            <path
+                d="M6.41 13.92A6 6 0 0 1 6.1 12c0-.66.11-1.3.31-1.92V7.49H3.06A10 10 0 0 0 2 12c0 1.61.39 3.14 1.06 4.51l3.35-2.59z"
+                fill="#FBBC05"
+            />
+            <path
+                d="M12 5.96c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2A10 10 0 0 0 3.06 7.49l3.35 2.59C7.2 7.72 9.4 5.96 12 5.96z"
+                fill="#EA4335"
+            />
+        </svg>
+    );
+}
+
+function Brand() {
+    return (
+        <Link href="/" className="vd-brand" aria-label="VoltEdge home">
+            <span className="vd-brand-mark">
+                <Zap size={15} strokeWidth={2.6} fill="currentColor" aria-hidden="true" />
+            </span>
+            <span className="vd-brand-word">
+                <b>Volt</b><i>Edge</i>
+            </span>
+        </Link>
+    );
+}
+
+function ThemeButton({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+    return (
+        <button
+            type="button"
+            className="vd-icon-btn"
+            onClick={onToggle}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title="Toggle theme"
+        >
+            {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+        </button>
+    );
+}
+
+function TopBar({
+    theme,
+    onToggleTheme,
+    name,
+    email,
+    avatarUrl,
+    onSignOut,
+    loading = false,
+}: {
+    theme: Theme;
+    onToggleTheme: () => void;
+    name?: string;
+    email?: string;
+    avatarUrl?: string;
+    onSignOut?: () => void;
+    loading?: boolean;
+}) {
+    const initial = (name || 'A').trim().charAt(0).toUpperCase() || 'A';
+
+    return (
+        <header className="vd-nav">
+            <div className="vd-nav-inner">
+                <Brand />
+
+                <nav className="vd-links" aria-label="Primary">
+                    <Link href="/dashboard" className="vd-link is-active" aria-current="page">
+                        Dashboard
+                    </Link>
+                    <Link href="/docs" className="vd-link">
+                        Docs
+                    </Link>
+                </nav>
+
+                <div className="vd-nav-actions">
+                    <ThemeButton theme={theme} onToggle={onToggleTheme} />
+
+                    {loading ? (
+                        <span className="vd-user vd-user--skeleton" aria-hidden="true">
+                            <span className="vd-avatar" />
+                            <span className="vd-user-meta">
+                                <span className="vd-skel-line" />
+                            </span>
+                        </span>
+                    ) : (
+                        <span className="vd-user">
+                            <span className="vd-avatar">
+                                {avatarUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={avatarUrl} alt="" />
+                                ) : (
+                                    initial
+                                )}
+                            </span>
+                            <span className="vd-user-meta">
+                                <b>{name}</b>
+                                <em>{email}</em>
+                            </span>
+                        </span>
+                    )}
+
+                    {onSignOut ? (
+                        <button type="button" className="vd-signout" onClick={onSignOut} title="Sign out">
+                            <LogOut size={14} aria-hidden="true" />
+                            <span>Sign out</span>
+                        </button>
+                    ) : null}
+                </div>
+            </div>
+        </header>
+    );
+}
+
 export default function Dashboard() {
     const router = useRouter();
     const [user, setUser] = useState<User | null>(null);
@@ -60,6 +201,32 @@ export default function Dashboard() {
     const [showCreateWebhook, setShowCreateWebhook] = useState(false);
     const [newWebhookUrl, setNewWebhookUrl] = useState('');
     const [newWebhookEvents, setNewWebhookEvents] = useState<string[]>(['upload']);
+    const [theme, setTheme] = useState<Theme>('dark');
+    const [notice, setNotice] = useState<Notice | null>(null);
+    const [testingId, setTestingId] = useState<string | null>(null);
+
+    useEffect(() => {
+        const savedTheme = localStorage.getItem('voltedge_theme') as Theme | null;
+        if (savedTheme === 'light' || savedTheme === 'dark') {
+            setTheme(savedTheme);
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    }, []);
+
+    const toggleTheme = () => {
+        const next: Theme = theme === 'dark' ? 'light' : 'dark';
+        setTheme(next);
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('voltedge_theme', next);
+    };
+
+    useEffect(() => {
+        if (!notice) return;
+        const timer = window.setTimeout(() => setNotice(null), 3400);
+        return () => window.clearTimeout(timer);
+    }, [notice]);
 
     useEffect(() => {
         checkAuth();
@@ -137,6 +304,15 @@ export default function Dashboard() {
         router.push('/');
     };
 
+    const readError = async (res: Response, fallback: string) => {
+        try {
+            const data = await res.json();
+            return data?.error?.message || fallback;
+        } catch {
+            return fallback;
+        }
+    };
+
     const createApiKey = async () => {
         if (!newKeyName.trim()) return;
 
@@ -156,9 +332,14 @@ export default function Dashboard() {
                 setNewKeyName('');
                 setNewKeyRateLimit(100);
                 loadData();
+                setNotice({ kind: 'success', message: 'API key created. Copy it before leaving this page.' });
+            } else {
+                const message = await readError(res, 'Could not create the API key.');
+                setNotice({ kind: 'error', message });
             }
         } catch (error) {
             console.error('Failed to create API key:', error);
+            setNotice({ kind: 'error', message: 'Network error. Please try again.' });
         }
     };
 
@@ -169,9 +350,14 @@ export default function Dashboard() {
             const res = await fetch(`/api/v2/keys/${id}`, { method: 'DELETE' });
             if (res.ok) {
                 loadData();
+                setNotice({ kind: 'success', message: 'API key revoked.' });
+            } else {
+                const message = await readError(res, 'Could not revoke the API key.');
+                setNotice({ kind: 'error', message });
             }
         } catch (error) {
             console.error('Failed to delete API key:', error);
+            setNotice({ kind: 'error', message: 'Network error. Please try again.' });
         }
     };
 
@@ -179,6 +365,7 @@ export default function Dashboard() {
         navigator.clipboard.writeText(text);
         setCopiedKey(id);
         setTimeout(() => setCopiedKey(null), 2000);
+        setNotice({ kind: 'success', message: 'Copied to clipboard' });
     };
 
     const createWebhook = async () => {
@@ -199,9 +386,14 @@ export default function Dashboard() {
                 setNewWebhookEvents(['upload']);
                 setShowCreateWebhook(false);
                 loadData();
+                setNotice({ kind: 'success', message: 'Webhook endpoint created.' });
+            } else {
+                const message = await readError(res, 'Could not create the webhook.');
+                setNotice({ kind: 'error', message });
             }
         } catch (error) {
             console.error('Failed to create webhook:', error);
+            setNotice({ kind: 'error', message: 'Network error. Please try again.' });
         }
     };
 
@@ -212,1056 +404,664 @@ export default function Dashboard() {
             const res = await fetch(`/api/v2/webhooks/${id}`, { method: 'DELETE' });
             if (res.ok) {
                 loadData();
+                setNotice({ kind: 'success', message: 'Webhook deleted.' });
+            } else {
+                const message = await readError(res, 'Could not delete the webhook.');
+                setNotice({ kind: 'error', message });
             }
         } catch (error) {
             console.error('Failed to delete webhook:', error);
+            setNotice({ kind: 'error', message: 'Network error. Please try again.' });
+        }
+    };
+
+    const testWebhook = async (webhook: Webhook) => {
+        setTestingId(webhook.id);
+
+        try {
+            // Cross-origin delivery is fire-and-forget: use a simple request so the
+            // browser can dispatch it without a preflight, and be honest about it.
+            await fetch(webhook.url, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+                body: JSON.stringify({
+                    event: 'test',
+                    url: webhook.url,
+                    timestamp: new Date().toISOString()
+                })
+            });
+            setNotice({
+                kind: 'success',
+                message: 'Test event dispatched. The browser cannot confirm delivery for cross-origin endpoints.'
+            });
+        } catch (error) {
+            console.error('Webhook test failed:', error);
+            setNotice({ kind: 'error', message: 'Could not reach the webhook URL from this browser.' });
+        } finally {
+            setTestingId(null);
         }
     };
 
     if (loading) {
         return (
-            <div style={{
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                minHeight: '100vh',
-                color: 'var(--text-main)'
-            }}>
-                Loading...
+            <div className="vd">
+                <TopBar theme={theme} onToggleTheme={toggleTheme} loading />
+                <main className="vd-main" aria-busy="true">
+                    <div className="vd-shell">
+                        <span className="vd-sr-only">Loading...</span>
+                        <div className="vd-skel vd-skel--eyebrow" />
+                        <div className="vd-skel vd-skel--title" />
+                        <div className="vd-skel vd-skel--sub" />
+                        <div className="vd-skel-stats">
+                            <div className="vd-skel vd-skel--stat" />
+                            <div className="vd-skel vd-skel--stat" />
+                            <div className="vd-skel vd-skel--stat" />
+                        </div>
+                        <div className="vd-skel vd-skel--tabs" />
+                        <div className="vd-skel-list">
+                            <div className="vd-skel vd-skel--row" />
+                            <div className="vd-skel vd-skel--row" />
+                            <div className="vd-skel vd-skel--row" />
+                        </div>
+                    </div>
+                </main>
             </div>
         );
     }
 
     if (!user) {
-        return <LoginForm onSuccess={checkAuth} />;
+        return (
+            <div className="vd vd--auth">
+                <header className="vd-auth-nav">
+                    <Brand />
+                    <ThemeButton theme={theme} onToggle={toggleTheme} />
+                </header>
+                <LoginForm onSuccess={checkAuth} />
+                <p className="vd-auth-foot">© 2026 VoltEdge</p>
+            </div>
+        );
     }
 
+    const displayName = isTelegram && tgUser
+        ? tgUser.first_name || tgUser.username || 'User'
+        : user.email.split('@')[0] || 'Account';
+    const displayEmail = user.email;
+    const avatarUrl = isTelegram && tgUser?.photo_url ? tgUser.photo_url : undefined;
+    const memberSince = new Date(user.created_at).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+    });
+
     return (
-        <div
-            className={`dashboard-container ${isTelegram ? 'telegram-app' : ''}`}
-            style={{
-                minHeight: '100vh',
-                padding: isTelegram ? '1rem' : '3rem 2rem',
-                maxWidth: '1200px',
-                margin: '0 auto',
-                background: '#000000',
-                position: 'relative',
-                fontFamily: "'Inter', sans-serif",
-                color: '#FFFFFF'
-            }}
-        >
-            {/* Background Ambient Glows */}
-            <div style={{
-                position: 'fixed',
-                top: '-10%',
-                right: '-10%',
-                width: '40vw',
-                height: '40vw',
-                background: 'radial-gradient(circle, rgba(0, 240, 255, 0.05) 0%, transparent 70%)',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }} />
-            <div style={{
-                position: 'fixed',
-                bottom: '-10%',
-                left: '-10%',
-                width: '40vw',
-                height: '40vw',
-                background: 'radial-gradient(circle, rgba(0, 240, 255, 0.03) 0%, transparent 70%)',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }} />
-            {/* Decorative Technical Elements */}
-            <div style={{
-                position: 'fixed',
-                top: '2rem',
-                left: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>+</div>
-            <div style={{
-                position: 'fixed',
-                top: '2rem',
-                right: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>×</div>
-            <div style={{
-                position: 'fixed',
-                bottom: '2rem',
-                left: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>+</div>
-            <div style={{
-                position: 'fixed',
-                bottom: '2rem',
-                right: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>×</div>
-            <div
-                className="dashboard-header glass-panel"
-                style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: isTelegram ? '1.5rem' : '3rem',
-                    padding: isTelegram ? '1rem' : '1.5rem 2rem',
-                    position: 'relative',
-                    zIndex: 1,
-                    border: '1px solid rgba(255, 255, 255, 0.05)',
-                    background: 'rgba(255, 255, 255, 0.02)',
-                    boxShadow: '0 4px 24px rgba(0, 0, 0, 0.4)'
-                }}
-            >
-                <div style={{ display: 'flex', alignItems: 'center', gap: isTelegram ? '0.75rem' : '1.25rem' }}>
-                    <div style={{ position: 'relative' }}>
-                        <div style={{
-                            width: isTelegram ? '44px' : '56px',
-                            height: isTelegram ? '44px' : '56px',
-                            borderRadius: '50%',
-                            overflow: 'hidden',
-                            border: '2px solid rgba(0, 240, 255, 0.2)',
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}>
-                            {isTelegram && tgUser?.photo_url ? (
-                                <img src={tgUser.photo_url} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            ) : (
-                                <User size={isTelegram ? 20 : 24} color="rgba(255, 255, 255, 0.5)" />
-                            )}
-                        </div>
-                        <div style={{
-                            position: 'absolute',
-                            bottom: '2px',
-                            right: '2px',
-                            width: '10px',
-                            height: '10px',
-                            background: '#00E676',
-                            borderRadius: '50%',
-                            border: '2px solid #000',
-                            boxShadow: '0 0 8px rgba(0, 230, 118, 0.5)'
-                        }} />
-                    </div>
-                    <div>
-                        <h1 style={{
-                            fontSize: isTelegram ? '1.25rem' : '1.75rem',
-                            fontWeight: 800,
-                            letterSpacing: '-0.02em',
-                            marginBottom: '0',
-                            color: '#FFFFFF',
-                            fontFamily: "'Inter', sans-serif"
-                        }}>
-                            {isTelegram && tgUser ? (tgUser.first_name) : (user?.email?.split('@')[0] || 'Dashboard')}
-                        </h1>
-                        <p style={{
-                            color: 'rgba(255, 255, 255, 0.4)',
-                            fontFamily: "'JetBrains Mono', monospace",
-                            fontSize: isTelegram ? '0.7rem' : '0.8rem',
-                            marginTop: '2px'
-                        }}>
-                            {isTelegram && tgUser ? `@${tgUser.username || tgUser.id}` : (user?.role || 'User')}
-                        </p>
-                    </div>
-                </div>
+        <div className={`vd ${isTelegram ? 'is-telegram' : ''}`}>
+            <TopBar
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                name={displayName}
+                email={displayEmail}
+                avatarUrl={avatarUrl}
+                onSignOut={handleLogout}
+            />
 
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                    {!isTelegram && (
-                        <Link href="/" style={{
-                            width: '36px',
-                            height: '36px',
-                            borderRadius: '10px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            background: 'rgba(255, 255, 255, 0.03)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: 'rgba(255, 255, 255, 0.6)',
-                            transition: 'all 0.2s ease',
-                            textDecoration: 'none'
-                        }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
-                                e.currentTarget.style.color = '#00F0FF';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
-                                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.6)';
-                            }}
-                        >
-                            <Plus size={18} />
-                        </Link>
-                    )}
-                    <button
-                        onClick={handleLogout}
-                        title="Logout"
-                        style={{
-                            width: '36px',
-                            height: '36px',
-                            borderRadius: '10px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            background: 'rgba(255, 255, 255, 0.03)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: 'rgba(255, 255, 255, 0.6)',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.background = 'rgba(255, 75, 43, 0.1)';
-                            e.currentTarget.style.color = '#FF4B2B';
-                            e.currentTarget.style.borderColor = 'rgba(255, 75, 43, 0.2)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
-                            e.currentTarget.style.color = 'rgba(255, 255, 255, 0.6)';
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                        }}
-                    >
-                        <LogOut size={18} />
-                    </button>
-                </div>
-            </div>
-
-            <div
-                className="dashboard-tabs"
-                style={{
-                    display: 'flex',
-                    gap: isTelegram ? '0.5rem' : '1.5rem',
-                    marginBottom: isTelegram ? '1.5rem' : '2.5rem',
-                    padding: '0.25rem',
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    borderRadius: '12px',
-                    width: 'fit-content',
-                    position: 'relative',
-                    zIndex: 1,
-                    overflowX: isTelegram ? 'auto' : 'visible',
-                    scrollbarWidth: 'none',
-                    border: '1px solid rgba(255, 255, 255, 0.05)'
-                }}
-            >
-                {(['keys', 'webhooks', 'settings'] as const).map(tab => (
-                    <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        style={{
-                            padding: isTelegram ? '0.6rem 1rem' : '0.75rem 1.5rem',
-                            borderRadius: '10px',
-                            background: activeTab === tab ? 'rgba(0, 240, 255, 0.1)' : 'transparent',
-                            color: activeTab === tab ? '#00F0FF' : 'rgba(255, 255, 255, 0.4)',
-                            cursor: 'pointer',
-                            textTransform: 'uppercase',
-                            fontWeight: 700,
-                            fontFamily: "'JetBrains Mono', monospace",
-                            fontSize: isTelegram ? '0.7rem' : '0.8rem',
-                            letterSpacing: '0.05em',
-                            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            border: activeTab === tab ? '1px solid rgba(0, 240, 255, 0.2)' : '1px solid transparent',
-                            position: 'relative'
-                        }}
-                    >
-                        <div style={{
-                            width: '40px',
-                            height: '2px',
-                            background: '#00F0FF',
-                            position: 'absolute',
-                            bottom: '0',
-                            left: '50%',
-                            transform: activeTab === tab ? 'translateX(-50%) scaleX(1)' : 'translateX(-50%) scaleX(0)',
-                            opacity: activeTab === tab ? 1 : 0,
-                            transition: 'all 0.3s ease',
-                            borderRadius: '2px',
-                            boxShadow: '0 0 8px #00F0FF',
-                            display: 'none' // Hidden for now, using background pill instead
-                        }} />
-                        {tab}
-                        {activeTab === tab && (
-                            <motion.div
-                                layoutId="tab-pill"
-                                style={{
-                                    position: 'absolute',
-                                    inset: 0,
-                                    background: 'rgba(0, 240, 255, 0.05)',
-                                    borderRadius: '10px',
-                                    zIndex: -1,
-                                    border: '1px solid rgba(0, 240, 255, 0.1)'
-                                }}
-                            />
-                        )}
-                    </button>
-                ))}
-            </div>
-
-            <AnimatePresence mode="wait">
-                {activeTab === 'keys' && (
-                    <motion.div
-                        key="keys"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                    >
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'flex-end',
-                            marginBottom: '2rem',
-                            position: 'relative',
-                            zIndex: 1,
-                            padding: '0 0.5rem'
-                        }}>
-                            <div>
-                                <h2 style={{
-                                    fontSize: isTelegram ? '1.25rem' : '1.5rem',
-                                    fontWeight: 800,
-                                    color: '#FFFFFF',
-                                    fontFamily: "'Inter', sans-serif",
-                                    marginBottom: '4px'
-                                }}>API Keys</h2>
-                                <p style={{ color: 'rgba(255, 255, 255, 0.4)', fontSize: '0.8rem', fontFamily: "'JetBrains Mono', monospace" }}>
-                                    Manage your security credentials
-                                </p>
-                            </div>
-                            <button
-                                onClick={() => setShowCreateKey(true)}
-                                style={{
-                                    padding: isTelegram ? '0.5rem 1rem' : '0.75rem 1.5rem',
-                                    borderRadius: '12px',
-                                    background: 'linear-gradient(135deg, #00F0FF, #00D1FF)',
-                                    border: 'none',
-                                    color: '#000000',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.5rem',
-                                    fontFamily: "'Inter', sans-serif",
-                                    fontWeight: 800,
-                                    fontSize: '0.9rem',
-                                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                    boxShadow: '0 0 20px rgba(0, 240, 255, 0.3)'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.boxShadow = '0 0 30px rgba(0, 240, 255, 0.5)';
-                                    e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.boxShadow = '0 0 20px rgba(0, 240, 255, 0.3)';
-                                    e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                                }}
-                            >
-                                <Plus size={18} />
-                                {!isTelegram && "Create New Key"}
-                            </button>
-                        </div>
-
-                        {newKeyValue && (
-                            <div style={{
-                                padding: '1.5rem',
-                                borderRadius: '12px',
-                                background: 'var(--panel-bg)',
-                                border: '1px solid var(--border-color)',
-                                marginBottom: '1.5rem'
-                            }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                    <h3 style={{ fontSize: '1.1rem', fontWeight: 600 }}>New API Key Created</h3>
-                                    <button onClick={() => setNewKeyValue(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
-                                        <X size={20} />
-                                    </button>
-                                </div>
-                                <p style={{ color: 'var(--text-muted)', marginBottom: '1rem', fontSize: '0.9rem' }}>
-                                    Save this key now. You won't be able to see it again!
-                                </p>
-                                <div style={{
-                                    padding: '1rem',
-                                    borderRadius: '8px',
-                                    background: 'var(--input-bg)',
-                                    fontFamily: 'monospace',
-                                    fontSize: '0.9rem',
-                                    wordBreak: 'break-all',
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    gap: '1rem'
-                                }}>
-                                    <span>{newKeyValue}</span>
-                                    <button
-                                        onClick={() => copyToClipboard(newKeyValue, 'new')}
-                                        style={{
-                                            background: 'none',
-                                            border: 'none',
-                                            color: 'var(--text-main)',
-                                            cursor: 'pointer',
-                                            padding: '0.5rem'
-                                        }}
-                                    >
-                                        {copiedKey === 'new' ? <Check size={18} /> : <Copy size={18} />}
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
-                        {showCreateKey && (
-                            <div style={{
-                                padding: '1.5rem',
-                                borderRadius: '12px',
-                                background: 'var(--panel-bg)',
-                                border: '1px solid var(--border-color)',
-                                marginBottom: '1.5rem'
-                            }}>
-                                <h3 style={{ marginBottom: '1rem', fontSize: '1.1rem', fontWeight: 600 }}>Create API Key</h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                                    <input
-                                        type="text"
-                                        placeholder="Key name (e.g., Production, Development)"
-                                        value={newKeyName}
-                                        onChange={(e) => setNewKeyName(e.target.value)}
-                                        style={{
-                                            padding: '0.75rem',
-                                            borderRadius: '8px',
-                                            background: 'var(--input-bg)',
-                                            border: '1px solid var(--border-color)',
-                                            color: 'var(--text-main)',
-                                            fontSize: '1rem'
-                                        }}
-                                    />
-                                    <input
-                                        type="number"
-                                        placeholder="Rate limit (default: 100)"
-                                        value={newKeyRateLimit}
-                                        onChange={(e) => setNewKeyRateLimit(parseInt(e.target.value) || 100)}
-                                        style={{
-                                            padding: '0.75rem',
-                                            borderRadius: '8px',
-                                            background: 'var(--input-bg)',
-                                            border: '1px solid var(--border-color)',
-                                            color: 'var(--text-main)',
-                                            fontSize: '1rem'
-                                        }}
-                                    />
-                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                        <button
-                                            onClick={createApiKey}
-                                            style={{
-                                                padding: '0.75rem 1.5rem',
-                                                borderRadius: '8px',
-                                                background: 'var(--accent-primary)',
-                                                border: 'none',
-                                                color: 'white',
-                                                cursor: 'pointer',
-                                                flex: 1
-                                            }}
-                                        >
-                                            Create
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setShowCreateKey(false);
-                                                setNewKeyName('');
-                                                setNewKeyRateLimit(100);
-                                            }}
-                                            style={{
-                                                padding: '0.75rem 1.5rem',
-                                                borderRadius: '8px',
-                                                background: 'var(--panel-bg)',
-                                                border: '1px solid var(--border-color)',
-                                                color: 'var(--text-main)',
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            Cancel
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                            {apiKeys.length === 0 ? (
-                                <div className="glass-panel" style={{
-                                    padding: '4rem 2rem',
-                                    textAlign: 'center',
-                                    color: 'rgba(255, 255, 255, 0.3)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    gap: '1rem',
-                                    background: 'rgba(255, 255, 255, 0.01)',
-                                    border: '1px dashed rgba(255, 255, 255, 0.1)'
-                                }}>
-                                    <div style={{
-                                        width: '64px',
-                                        height: '64px',
-                                        borderRadius: '20px',
-                                        background: 'rgba(255, 255, 255, 0.03)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        marginBottom: '0.5rem'
-                                    }}>
-                                        <Key size={32} />
-                                    </div>
-                                    <h3 style={{ color: '#FFFFFF', fontWeight: 600, fontSize: '1.1rem' }}>No API keys found</h3>
-                                    <p style={{ maxWidth: '300px', fontSize: '0.9rem' }}>
-                                        Generate your first API key to start integrating CoreEdge into your applications.
-                                    </p>
-                                </div>
-                            ) : (
-                                apiKeys.map(key => (
-                                    <div
-                                        key={key.id}
-                                        className="glass-panel"
-                                        style={{
-                                            padding: isTelegram ? '1.25rem' : '1.5rem 2rem',
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            position: 'relative',
-                                            zIndex: 1,
-                                            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
-                                        }}
-                                    >
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-                                                <div style={{
-                                                    width: '32px',
-                                                    height: '32px',
-                                                    borderRadius: '8px',
-                                                    background: 'rgba(0, 240, 255, 0.05)',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    border: '1px solid rgba(0, 240, 255, 0.1)'
-                                                }}>
-                                                    <Key size={16} color="#00F0FF" />
-                                                </div>
-                                                <h3 style={{
-                                                    fontWeight: 700,
-                                                    color: '#FFFFFF',
-                                                    fontFamily: "'Inter', sans-serif",
-                                                    fontSize: '1rem'
-                                                }}>{key.name}</h3>
-                                                <span style={{
-                                                    padding: '0.2rem 0.6rem',
-                                                    borderRadius: '6px',
-                                                    background: 'rgba(255, 255, 255, 0.03)',
-                                                    border: '1px solid rgba(255, 255, 255, 0.05)',
-                                                    color: 'rgba(255, 255, 255, 0.4)',
-                                                    fontSize: '0.65rem',
-                                                    fontFamily: "'JetBrains Mono', monospace",
-                                                    fontWeight: 500
-                                                }}>ID: {key.id.slice(0, 8)}</span>
-                                                {!key.is_active && (
-                                                    <span style={{
-                                                        padding: '0.2rem 0.6rem',
-                                                        borderRadius: '6px',
-                                                        background: 'rgba(255, 75, 43, 0.1)',
-                                                        border: '1px solid rgba(255, 75, 43, 0.2)',
-                                                        color: '#FF4B2B',
-                                                        fontSize: '0.65rem',
-                                                        fontFamily: "'JetBrains Mono', monospace",
-                                                        fontWeight: 700,
-                                                        letterSpacing: '0.05em'
-                                                    }}>REVOKED</span>
-                                                )}
-                                            </div>
-                                            <div style={{
-                                                background: 'rgba(0, 0, 0, 0.2)',
-                                                padding: '0.75rem 1rem',
-                                                borderRadius: '10px',
-                                                border: '1px solid rgba(255, 255, 255, 0.03)',
-                                                marginBottom: '1rem',
-                                                display: 'inline-block'
-                                            }}>
-                                                <p style={{
-                                                    color: '#00F0FF',
-                                                    fontSize: '0.85rem',
-                                                    fontFamily: "'JetBrains Mono', monospace",
-                                                    letterSpacing: '0.1em',
-                                                    margin: 0
-                                                }}>
-                                                    {key.prefix}<span style={{ opacity: 0.3 }}>••••••••••••••••</span>
-                                                </p>
-                                            </div>
-                                            <div style={{
-                                                display: 'flex',
-                                                gap: '1.5rem',
-                                                fontSize: '0.75rem',
-                                                color: 'rgba(255, 255, 255, 0.4)',
-                                                fontFamily: "'JetBrains Mono', monospace"
-                                            }}>
-                                                <span>RATE_LIMIT: <span style={{ color: 'rgba(255, 255, 255, 0.7)' }}>{key.rate_limit}/min</span></span>
-                                                {key.last_used && (
-                                                    <span>LAST_USED: <span style={{ color: 'rgba(255, 255, 255, 0.7)' }}>{new Date(key.last_used).toLocaleDateString()}</span></span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <button
-                                            onClick={() => deleteApiKey(key.id)}
-                                            style={{
-                                                padding: '0.5rem',
-                                                borderRadius: '8px',
-                                                background: 'transparent',
-                                                border: '1px solid rgba(239, 68, 68, 0.2)',
-                                                color: 'rgba(239, 68, 68, 0.5)',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.3s'
-                                            }}
-                                            onMouseEnter={(e) => {
-                                                e.currentTarget.style.borderColor = '#ef4444';
-                                                e.currentTarget.style.color = '#ef4444';
-                                                e.currentTarget.style.boxShadow = '0 0 12px rgba(239, 68, 68, 0.3)';
-                                            }}
-                                            onMouseLeave={(e) => {
-                                                e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.2)';
-                                                e.currentTarget.style.color = 'rgba(239, 68, 68, 0.5)';
-                                                e.currentTarget.style.boxShadow = 'none';
-                                            }}
-                                        >
-                                            <Trash2 size={18} />
-                                        </button>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </motion.div>
-                )}
-
-                {activeTab === 'webhooks' && (
-                    <motion.div
-                        key="webhooks"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                    >
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: '1.5rem'
-                        }}>
-                            <h2 style={{ fontSize: '1.5rem', fontWeight: 600 }}>Webhooks</h2>
-                            <button
-                                onClick={() => setShowCreateWebhook(true)}
-                                style={{
-                                    padding: '0.5rem 1rem',
-                                    borderRadius: '8px',
-                                    background: 'var(--accent-primary)',
-                                    border: 'none',
-                                    color: 'white',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '0.5rem'
-                                }}
-                            >
-                                <Plus size={16} />
-                                Create Webhook
-                            </button>
-                        </div>
-
-                        {showCreateWebhook && (
-                            <div className="glass-panel" style={{
-                                padding: isTelegram ? '1.25rem' : '2rem',
-                                marginBottom: '2rem',
-                                border: '1px solid rgba(0, 240, 255, 0.2)',
-                                background: 'rgba(0, 240, 255, 0.02)',
-                                position: 'relative',
-                                zIndex: 2
-                            }}>
-                                <h3 style={{ marginBottom: '1.5rem', fontSize: '1.2rem', fontWeight: 800, color: '#FFFFFF', fontFamily: "'Inter', sans-serif" }}>CONFIGURE_WEBHOOK</h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                                    <div>
-                                        <label style={{
-                                            display: 'block',
-                                            marginBottom: '0.5rem',
-                                            fontSize: '0.75rem',
-                                            fontWeight: 700,
-                                            color: '#00F0FF',
-                                            fontFamily: "'JetBrains Mono', monospace",
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.1em'
-                                        }}>TARGET_URL</label>
-                                        <input
-                                            type="url"
-                                            placeholder="https://your-server.com/webhook"
-                                            value={newWebhookUrl}
-                                            onChange={(e) => setNewWebhookUrl(e.target.value)}
-                                            style={{
-                                                width: '100%',
-                                                padding: '0.875rem',
-                                                borderRadius: '12px',
-                                                background: 'rgba(0, 0, 0, 0.3)',
-                                                border: '1px solid rgba(255, 255, 255, 0.1)',
-                                                color: '#FFFFFF',
-                                                fontSize: '1rem',
-                                                fontFamily: "'JetBrains Mono', monospace"
-                                            }}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label style={{
-                                            display: 'block',
-                                            marginBottom: '1rem',
-                                            fontSize: '0.75rem',
-                                            fontWeight: 700,
-                                            color: '#00F0FF',
-                                            fontFamily: "'JetBrains Mono', monospace",
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.1em'
-                                        }}>SELECT_EVENTS</label>
-                                        <div style={{ display: 'flex', gap: '1.5rem' }}>
-                                            {['upload', 'delete'].map(event => (
-                                                <label key={event} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={newWebhookEvents.includes(event)}
-                                                        onChange={(e) => {
-                                                            if (e.target.checked) {
-                                                                setNewWebhookEvents([...newWebhookEvents, event]);
-                                                            } else {
-                                                                setNewWebhookEvents(newWebhookEvents.filter(ev => ev !== event));
-                                                            }
-                                                        }}
-                                                        style={{ width: '18px', height: '18px', accentColor: '#00F0FF' }}
-                                                    />
-                                                    <span style={{ color: '#FFFFFF', fontSize: '0.9rem', textTransform: 'uppercase', fontFamily: "'JetBrains Mono', monospace" }}>{event}</span>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
-                                        <button
-                                            onClick={createWebhook}
-                                            style={{
-                                                padding: '0.75rem 1.5rem',
-                                                borderRadius: '12px',
-                                                background: '#00F0FF',
-                                                border: 'none',
-                                                color: '#000000',
-                                                cursor: 'pointer',
-                                                flex: 1,
-                                                fontWeight: 800,
-                                                fontFamily: "'Inter', sans-serif"
-                                            }}
-                                        >
-                                            INITIALIZE_WEBHOOK
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                setShowCreateWebhook(false);
-                                                setNewWebhookUrl('');
-                                                setNewWebhookEvents(['upload']);
-                                            }}
-                                            style={{
-                                                padding: '0.75rem 1.5rem',
-                                                borderRadius: '12px',
-                                                background: 'rgba(255, 255, 255, 0.05)',
-                                                border: '1px solid rgba(255, 255, 255, 0.1)',
-                                                color: '#FFFFFF',
-                                                cursor: 'pointer',
-                                                fontWeight: 600
-                                            }}
-                                        >
-                                            CANCEL
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                            {webhooks.length === 0 ? (
-                                <div className="glass-panel" style={{
-                                    padding: '4rem 2rem',
-                                    textAlign: 'center',
-                                    color: 'rgba(255, 255, 255, 0.3)',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    gap: '1rem',
-                                    background: 'rgba(255, 255, 255, 0.01)',
-                                    border: '1px dashed rgba(255, 255, 255, 0.1)'
-                                }}>
-                                    <div style={{
-                                        width: '64px',
-                                        height: '64px',
-                                        borderRadius: '20px',
-                                        background: 'rgba(255, 255, 255, 0.03)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        marginBottom: '0.5rem'
-                                    }}>
-                                        <Webhook size={32} />
-                                    </div>
-                                    <h3 style={{ color: '#FFFFFF', fontWeight: 600, fontSize: '1.1rem' }}>No webhooks configured</h3>
-                                    <p style={{ maxWidth: '300px', fontSize: '0.9rem' }}>
-                                        Registered webhooks will appear here to receive real-time event notifications.
-                                    </p>
-                                </div>
-                            ) : (
-                                webhooks.map(webhook => (
-                                    <div
-                                        key={webhook.id}
-                                        className="glass-panel"
-                                        style={{
-                                            padding: isTelegram ? '1.25rem' : '1.5rem 2rem',
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
-                                            position: 'relative',
-                                            zIndex: 1
-                                        }}
-                                    >
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                                                <div style={{
-                                                    width: '32px',
-                                                    height: '32px',
-                                                    borderRadius: '8px',
-                                                    background: 'rgba(0, 240, 255, 0.05)',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    border: '1px solid rgba(0, 240, 255, 0.1)'
-                                                }}>
-                                                    <Webhook size={16} color="#00F0FF" />
-                                                </div>
-                                                <h3 style={{ fontWeight: 700, fontSize: '1rem', fontFamily: "'JetBrains Mono', monospace", color: '#FFFFFF' }}>
-                                                    {webhook.url}
-                                                </h3>
-                                                <span style={{
-                                                    padding: '0.2rem 0.6rem',
-                                                    borderRadius: '6px',
-                                                    background: webhook.is_active ? 'rgba(0, 230, 118, 0.1)' : 'rgba(255, 75, 43, 0.1)',
-                                                    border: `1px solid ${webhook.is_active ? 'rgba(0, 230, 118, 0.2)' : 'rgba(255, 75, 43, 0.2)'}`,
-                                                    color: webhook.is_active ? '#00E676' : '#FF4B2B',
-                                                    fontSize: '0.65rem',
-                                                    fontFamily: "'JetBrains Mono', monospace",
-                                                    fontWeight: 700,
-                                                    textTransform: 'uppercase'
-                                                }}>
-                                                    {webhook.is_active ? 'Active' : 'Inactive'}
-                                                </span>
-                                            </div>
-                                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                                                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                                    {webhook.events.map(event => (
-                                                        <span key={event} style={{
-                                                            fontSize: '0.7rem',
-                                                            color: 'rgba(255, 255, 255, 0.4)',
-                                                            fontFamily: "'JetBrains Mono', monospace",
-                                                            background: 'rgba(255, 255, 255, 0.03)',
-                                                            padding: '0.1rem 0.4rem',
-                                                            borderRadius: '4px'
-                                                        }}>
-                                                            {event}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <button
-                                            onClick={() => deleteWebhook(webhook.id)}
-                                            style={{
-                                                width: '32px',
-                                                height: '32px',
-                                                borderRadius: '8px',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                background: 'rgba(255, 255, 255, 0.03)',
-                                                border: '1px solid rgba(255, 255, 255, 0.1)',
-                                                color: 'rgba(255, 255, 255, 0.3)',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.2s'
-                                            }}
-                                            onMouseEnter={(e) => {
-                                                e.currentTarget.style.background = 'rgba(255, 75, 43, 0.1)';
-                                                e.currentTarget.style.color = '#FF4B2B';
-                                                e.currentTarget.style.borderColor = 'rgba(255, 75, 43, 0.2)';
-                                            }}
-                                            onMouseLeave={(e) => {
-                                                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
-                                                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.3)';
-                                                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                                            }}
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </motion.div>
-                )}
-
-                {activeTab === 'settings' && (
-                    <motion.div
-                        key="settings"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                    >
-                        <h2 style={{
-                            fontSize: '1.5rem',
-                            fontWeight: 700,
-                            marginBottom: '1.5rem',
-                            color: '#FFFFFF',
-                            fontFamily: "'Inter', sans-serif",
-                            position: 'relative',
-                            zIndex: 1
-                        }}>Settings</h2>
-                        <div className="glass-panel" style={{
-                            padding: isTelegram ? '1.5rem' : '2.5rem',
-                            position: 'relative',
-                            zIndex: 1,
-                            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)'
-                        }}>
-                            <div style={{
-                                marginBottom: '2.5rem',
-                                paddingBottom: '2.5rem',
-                                borderBottom: '1px solid rgba(255, 255, 255, 0.05)'
-                            }}>
-                                <label style={{
-                                    display: 'block',
-                                    marginBottom: '1rem',
-                                    fontWeight: 800,
-                                    fontSize: '0.75rem',
-                                    color: '#00F0FF',
-                                    fontFamily: "'JetBrains Mono', monospace",
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.15em'
-                                }}>ACCOUNT_EMAIL</label>
-                                <div style={{
-                                    padding: '1.25rem 1.5rem',
-                                    borderRadius: '16px',
-                                    background: 'rgba(0, 0, 0, 0.4)',
-                                    border: '1px solid rgba(255, 255, 255, 0.05)',
-                                    color: 'rgba(255, 255, 255, 0.8)',
-                                    fontSize: '1.1rem',
-                                    fontFamily: "'Inter', sans-serif",
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '1rem',
-                                    boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.2)'
-                                }}>
-                                    <User size={20} color="rgba(255, 255, 255, 0.2)" />
-                                    {user.email}
-                                </div>
-                            </div>
-                            <div style={{
-                                marginBottom: '2.5rem',
-                                paddingBottom: '2.5rem',
-                                borderBottom: '1px solid rgba(255, 255, 255, 0.05)'
-                            }}>
-                                <label style={{
-                                    display: 'block',
-                                    marginBottom: '1rem',
-                                    fontWeight: 800,
-                                    fontSize: '0.75rem',
-                                    color: '#00F0FF',
-                                    fontFamily: "'JetBrains Mono', monospace",
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.15em'
-                                }}>ACCOUNT_ID</label>
-                                <div style={{
-                                    padding: '1.25rem 1.5rem',
-                                    borderRadius: '16px',
-                                    background: 'rgba(0, 0, 0, 0.4)',
-                                    border: '1px solid rgba(255, 255, 255, 0.05)',
-                                    color: 'rgba(255, 255, 255, 0.8)',
-                                    fontSize: '1rem',
-                                    fontFamily: "'JetBrains Mono', monospace",
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.2)'
-                                }}>
-                                    <span>{user.id}</span>
-                                    <button
-                                        onClick={() => copyToClipboard(user.id, 'user-id')}
-                                        style={{
-                                            background: 'none',
-                                            border: 'none',
-                                            color: copiedKey === 'user-id' ? '#00E676' : 'rgba(255, 255, 255, 0.3)',
-                                            cursor: 'pointer',
-                                            padding: '4px'
-                                        }}
-                                    >
-                                        {copiedKey === 'user-id' ? <Check size={18} /> : <Copy size={18} />}
-                                    </button>
-                                </div>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: isTelegram ? '1fr' : '1fr 1fr', gap: '2rem' }}>
-                                <div>
-                                    <label style={{
-                                        display: 'block',
-                                        marginBottom: '0.75rem',
-                                        fontWeight: 800,
-                                        fontSize: '0.7rem',
-                                        color: 'rgba(255, 255, 255, 0.3)',
-                                        fontFamily: "'JetBrains Mono', monospace",
-                                        textTransform: 'uppercase',
-                                        letterSpacing: '0.1em'
-                                    }}>MEMBER_SINCE</label>
-                                    <p style={{
-                                        color: '#FFFFFF',
-                                        fontSize: '0.9rem',
-                                        fontFamily: "'JetBrains Mono', monospace"
-                                    }}>
-                                        {new Date(user.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
-                                    </p>
-                                </div>
-                                {user.last_login && (
-                                    <div>
-                                        <label style={{
-                                            display: 'block',
-                                            marginBottom: '0.75rem',
-                                            fontWeight: 800,
-                                            fontSize: '0.7rem',
-                                            color: 'rgba(255, 255, 255, 0.3)',
-                                            fontFamily: "'JetBrains Mono', monospace",
-                                            textTransform: 'uppercase',
-                                            letterSpacing: '0.1em'
-                                        }}>PREVIOUS_SESSION</label>
-                                        <p style={{
-                                            color: '#FFFFFF',
-                                            fontSize: '0.9rem',
-                                            fontFamily: "'JetBrains Mono', monospace"
-                                        }}>
-                                            {new Date(user.last_login).toLocaleString()}
-                                        </p>
-                                    </div>
+            <main className="vd-main">
+                <div className="vd-shell">
+                    <section className="vd-pagehead">
+                        <div className="vd-identity">
+                            <div className="vd-avatar vd-avatar--lg">
+                                {avatarUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={avatarUrl} alt="" />
+                                ) : (
+                                    <span>{(displayName || 'A').charAt(0).toUpperCase()}</span>
                                 )}
+                                <i className="vd-presence" aria-hidden="true" />
+                            </div>
+                            <div>
+                                <span className="vd-eyebrow">
+                                    <span className="vd-dot" aria-hidden="true" />
+                                    Console
+                                </span>
+                                <h1>{displayName}</h1>
+                                <p>
+                                    <span className="vd-account-email">{displayEmail}</span>
+                                    <span className="vd-role">{isTelegram ? 'Telegram' : user.role || 'User'}</span>
+                                </p>
                             </div>
                         </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+
+                        <dl className="vd-stats">
+                            <div className="vd-stat">
+                                <dt>API keys</dt>
+                                <dd>{String(apiKeys.length).padStart(2, '0')}</dd>
+                            </div>
+                            <div className="vd-stat">
+                                <dt>Webhooks</dt>
+                                <dd>{String(webhooks.length).padStart(2, '0')}</dd>
+                            </div>
+                            <div className="vd-stat">
+                                <dt>Member since</dt>
+                                <dd className="vd-stat-date">{memberSince}</dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <div className="vd-toolbar">
+                        <div className="vd-tabs" role="tablist" aria-label="Dashboard sections">
+                            <button
+                                type="button"
+                                role="tab"
+                                id="vd-tab-keys"
+                                aria-selected={activeTab === 'keys'}
+                                aria-controls="vd-panel-keys"
+                                className={`vd-tab ${activeTab === 'keys' ? 'is-active' : ''}`}
+                                onClick={() => setActiveTab('keys')}
+                            >
+                                <Key size={14} aria-hidden="true" />
+                                <span>API Keys</span>
+                                <span className="vd-tab-count">{String(apiKeys.length).padStart(2, '0')}</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                id="vd-tab-webhooks"
+                                aria-selected={activeTab === 'webhooks'}
+                                aria-controls="vd-panel-webhooks"
+                                className={`vd-tab ${activeTab === 'webhooks' ? 'is-active' : ''}`}
+                                onClick={() => setActiveTab('webhooks')}
+                            >
+                                <WebhookIcon size={14} aria-hidden="true" />
+                                <span>Webhooks</span>
+                                <span className="vd-tab-count">{String(webhooks.length).padStart(2, '0')}</span>
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                id="vd-tab-settings"
+                                aria-selected={activeTab === 'settings'}
+                                aria-controls="vd-panel-settings"
+                                className={`vd-tab ${activeTab === 'settings' ? 'is-active' : ''}`}
+                                onClick={() => setActiveTab('settings')}
+                            >
+                                <Settings size={14} aria-hidden="true" />
+                                <span>Settings</span>
+                            </button>
+                        </div>
+                        <span className="vd-toolbar-note">Scoped to your account</span>
+                    </div>
+
+                    <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                            key={activeTab}
+                            id={`vd-panel-${activeTab}`}
+                            role="tabpanel"
+                            aria-labelledby={`vd-tab-${activeTab}`}
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                            {activeTab === 'keys' && (
+                                <section className="vd-sec">
+                                    <div className="vd-sec-head">
+                                        <div>
+                                            <h2>API Keys</h2>
+                                            <p>Manage your security credentials.</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="vd-btn vd-btn--primary"
+                                            onClick={() => setShowCreateKey(true)}
+                                        >
+                                            <Plus size={15} aria-hidden="true" />
+                                            Create New Key
+                                        </button>
+                                    </div>
+
+                                    <AnimatePresence>
+                                        {newKeyValue && (
+                                            <motion.div
+                                                className="vd-reveal"
+                                                initial={{ opacity: 0, y: -6 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, y: -6 }}
+                                            >
+                                                <div className="vd-reveal-head">
+                                                    <div>
+                                                        <h3>New API Key Created</h3>
+                                                        <p>Save this key now. You won&apos;t be able to see it again!</p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="vd-icon-btn"
+                                                        onClick={() => setNewKeyValue(null)}
+                                                        aria-label="Dismiss new key"
+                                                    >
+                                                        <X size={15} aria-hidden="true" />
+                                                    </button>
+                                                </div>
+                                                <div className="vd-keybox">
+                                                    <code>{newKeyValue}</code>
+                                                    <button
+                                                        type="button"
+                                                        className="vd-btn vd-btn--ghost vd-btn--sm"
+                                                        onClick={() => copyToClipboard(newKeyValue, 'new')}
+                                                    >
+                                                        {copiedKey === 'new' ? (
+                                                            <Check size={14} aria-hidden="true" />
+                                                        ) : (
+                                                            <Copy size={14} aria-hidden="true" />
+                                                        )}
+                                                        {copiedKey === 'new' ? 'Copied' : 'Copy'}
+                                                    </button>
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+
+                                    {showCreateKey && (
+                                        <div className="vd-formcard">
+                                            <div className="vd-formcard-head">
+                                                <h3>Create API Key</h3>
+                                                <p>Name the key so you can recognize it later.</p>
+                                            </div>
+                                            <div className="vd-formgrid">
+                                                <label className="vd-input">
+                                                    <span>Key name</span>
+                                                    <input
+                                                        type="text"
+                                                        placeholder="Key name (e.g., Production, Development)"
+                                                        value={newKeyName}
+                                                        onChange={(e) => setNewKeyName(e.target.value)}
+                                                    />
+                                                </label>
+                                                <label className="vd-input">
+                                                    <span>Rate limit</span>
+                                                    <input
+                                                        type="number"
+                                                        placeholder="Rate limit (default: 100)"
+                                                        value={newKeyRateLimit}
+                                                        onChange={(e) => setNewKeyRateLimit(parseInt(e.target.value) || 100)}
+                                                        min={1}
+                                                    />
+                                                </label>
+                                            </div>
+                                            <div className="vd-form-actions">
+                                                <button
+                                                    type="button"
+                                                    className="vd-btn vd-btn--primary"
+                                                    onClick={createApiKey}
+                                                >
+                                                    Create
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="vd-btn vd-btn--ghost"
+                                                    onClick={() => setShowCreateKey(false)}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {apiKeys.length === 0 ? (
+                                        <div className="vd-empty">
+                                            <span className="vd-empty-icon">
+                                                <Key size={20} aria-hidden="true" />
+                                            </span>
+                                            <h3>No API keys found</h3>
+                                            <p>Generate your first API key to start integrating CoreEdge into your applications.</p>
+                                            <button
+                                                type="button"
+                                                className="vd-btn vd-btn--ghost"
+                                                onClick={() => setShowCreateKey(true)}
+                                            >
+                                                <Plus size={14} aria-hidden="true" />
+                                                Create New Key
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <ul className="vd-list">
+                                            {apiKeys.map((key) => (
+                                                <li key={key.id}>
+                                                    <article className={`vd-row ${!key.is_active ? 'is-muted' : ''}`}>
+                                                        <span className="vd-row-icon">
+                                                            <Key size={16} aria-hidden="true" />
+                                                        </span>
+                                                        <div className="vd-row-main">
+                                                            <div className="vd-row-title">
+                                                                <h3>{key.name}</h3>
+                                                                <span className="vd-tag">ID: {key.id.slice(0, 8)}</span>
+                                                                {!key.is_active && (
+                                                                    <span className="vd-pill vd-pill--danger">Revoked</span>
+                                                                )}
+                                                            </div>
+                                                            <div className="vd-keymask">
+                                                                <code>
+                                                                    {key.prefix}
+                                                                    <span className="vd-keymask-dots" aria-hidden="true">
+                                                                        ••••••••••••••••
+                                                                    </span>
+                                                                </code>
+                                                            </div>
+                                                            <div className="vd-meta">
+                                                                <span>
+                                                                    Rate limit <b>{key.rate_limit}/min</b>
+                                                                </span>
+                                                                {key.last_used ? (
+                                                                    <span>
+                                                                        Last used{' '}
+                                                                        <b>{new Date(key.last_used).toLocaleDateString()}</b>
+                                                                    </span>
+                                                                ) : null}
+                                                            </div>
+                                                        </div>
+                                                        <div className="vd-row-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="vd-mini"
+                                                                onClick={() => copyToClipboard(key.id, `id-${key.id}`)}
+                                                                aria-label={`Copy ID for ${key.name}`}
+                                                                title="Copy key ID"
+                                                            >
+                                                                {copiedKey === `id-${key.id}` ? (
+                                                                    <Check size={15} aria-hidden="true" />
+                                                                ) : (
+                                                                    <Copy size={15} aria-hidden="true" />
+                                                                )}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="vd-mini vd-mini--danger"
+                                                                onClick={() => deleteApiKey(key.id)}
+                                                                aria-label={`Revoke ${key.name}`}
+                                                                title="Revoke key"
+                                                            >
+                                                                <Trash2 size={15} aria-hidden="true" />
+                                                            </button>
+                                                        </div>
+                                                    </article>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </section>
+                            )}
+
+                            {activeTab === 'webhooks' && (
+                                <section className="vd-sec">
+                                    <div className="vd-sec-head">
+                                        <div>
+                                            <h2>Webhooks</h2>
+                                            <p>Receive a signed request when media is uploaded or deleted.</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="vd-btn vd-btn--primary"
+                                            onClick={() => setShowCreateWebhook(true)}
+                                        >
+                                            <Plus size={15} aria-hidden="true" />
+                                            Create Webhook
+                                        </button>
+                                    </div>
+
+                                    {showCreateWebhook && (
+                                        <div className="vd-formcard">
+                                            <div className="vd-formcard-head">
+                                                <h3>New webhook</h3>
+                                                <p>Point VoltEdge at an HTTPS endpoint you control.</p>
+                                            </div>
+                                            <label className="vd-input">
+                                                <span>Target URL</span>
+                                                <input
+                                                    type="url"
+                                                    placeholder="Target URL (https://example.com/webhook)"
+                                                    value={newWebhookUrl}
+                                                    onChange={(e) => setNewWebhookUrl(e.target.value)}
+                                                />
+                                            </label>
+                                            <div className="vd-input">
+                                                <span>Events</span>
+                                                <div className="vd-checks">
+                                                    <label className="vd-check">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={newWebhookEvents.includes('upload')}
+                                                            onChange={(e) =>
+                                                                setNewWebhookEvents(
+                                                                    e.target.checked
+                                                                        ? [...newWebhookEvents.filter((x) => x !== 'upload'), 'upload']
+                                                                        : newWebhookEvents.filter((x) => x !== 'upload')
+                                                                )
+                                                            }
+                                                        />
+                                                        <span>upload</span>
+                                                    </label>
+                                                    <label className="vd-check">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={newWebhookEvents.includes('delete')}
+                                                            onChange={(e) =>
+                                                                setNewWebhookEvents(
+                                                                    e.target.checked
+                                                                        ? [...newWebhookEvents.filter((x) => x !== 'delete'), 'delete']
+                                                                        : newWebhookEvents.filter((x) => x !== 'delete')
+                                                                )
+                                                            }
+                                                        />
+                                                        <span>delete</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                            <div className="vd-form-actions">
+                                                <button
+                                                    type="button"
+                                                    className="vd-btn vd-btn--primary"
+                                                    onClick={createWebhook}
+                                                >
+                                                    Create
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="vd-btn vd-btn--ghost"
+                                                    onClick={() => setShowCreateWebhook(false)}
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {webhooks.length === 0 ? (
+                                        <div className="vd-empty">
+                                            <span className="vd-empty-icon">
+                                                <WebhookIcon size={20} aria-hidden="true" />
+                                            </span>
+                                            <h3>No webhooks configured</h3>
+                                            <p>Add an endpoint to be notified automatically when upload or delete events happen.</p>
+                                            <button
+                                                type="button"
+                                                className="vd-btn vd-btn--ghost"
+                                                onClick={() => setShowCreateWebhook(true)}
+                                            >
+                                                <Plus size={14} aria-hidden="true" />
+                                                Create Webhook
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <ul className="vd-list">
+                                            {webhooks.map((webhook) => (
+                                                <li key={webhook.id}>
+                                                    <article className={`vd-row ${!webhook.is_active ? 'is-muted' : ''}`}>
+                                                        <span className="vd-row-icon">
+                                                            <WebhookIcon size={16} aria-hidden="true" />
+                                                        </span>
+                                                        <div className="vd-row-main">
+                                                            <div className="vd-row-title">
+                                                                <h3 className="vd-row-url">{webhook.url}</h3>
+                                                                {webhook.is_active ? (
+                                                                    <span className="vd-pill vd-pill--success">Active</span>
+                                                                ) : (
+                                                                    <span className="vd-pill vd-pill--danger">Inactive</span>
+                                                                )}
+                                                            </div>
+                                                            <div className="vd-chiplist">
+                                                                {webhook.events.map((event) => (
+                                                                    <span key={event} className="vd-chip">
+                                                                        {event}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                            <div className="vd-meta">
+                                                                <span>
+                                                                    ID <b>{webhook.id.slice(0, 8)}</b>
+                                                                </span>
+                                                                <span>
+                                                                    Created{' '}
+                                                                    <b>{new Date(webhook.created_at).toLocaleDateString()}</b>
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="vd-row-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="vd-btn vd-btn--ghost vd-btn--sm"
+                                                                onClick={() => testWebhook(webhook)}
+                                                                disabled={testingId === webhook.id}
+                                                                title="Send a test request to this endpoint"
+                                                            >
+                                                                <Send size={13} aria-hidden="true" />
+                                                                {testingId === webhook.id ? 'Sending...' : 'Test'}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="vd-mini vd-mini--danger"
+                                                                onClick={() => deleteWebhook(webhook.id)}
+                                                                aria-label="Delete webhook"
+                                                                title="Delete webhook"
+                                                            >
+                                                                <Trash2 size={15} aria-hidden="true" />
+                                                            </button>
+                                                        </div>
+                                                    </article>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </section>
+                            )}
+
+                            {activeTab === 'settings' && (
+                                <section className="vd-sec">
+                                    <div className="vd-sec-head">
+                                        <div>
+                                            <h2>Settings</h2>
+                                            <p>Account details for the current session.</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="vd-panel">
+                                        <div className="vd-def">
+                                            <span className="vd-def-label">Account email</span>
+                                            <div className="vd-def-value">
+                                                <User size={15} aria-hidden="true" />
+                                                <span className="vd-break">{user.email}</span>
+                                            </div>
+                                        </div>
+                                        <div className="vd-def">
+                                            <span className="vd-def-label">Account ID</span>
+                                            <div className="vd-def-value vd-def-value--mono">
+                                                <span className="vd-break">{user.id}</span>
+                                                <button
+                                                    type="button"
+                                                    className="vd-mini"
+                                                    onClick={() => copyToClipboard(user.id, 'user-id')}
+                                                    aria-label="Copy account ID"
+                                                    title="Copy account ID"
+                                                >
+                                                    {copiedKey === 'user-id' ? (
+                                                        <Check size={14} aria-hidden="true" />
+                                                    ) : (
+                                                        <Copy size={14} aria-hidden="true" />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="vd-def">
+                                            <span className="vd-def-label">Member since</span>
+                                            <div className="vd-def-value">
+                                                {new Date(user.created_at).toLocaleDateString(undefined, {
+                                                    year: 'numeric',
+                                                    month: 'long',
+                                                    day: 'numeric'
+                                                })}
+                                            </div>
+                                        </div>
+                                        {user.last_login ? (
+                                            <div className="vd-def">
+                                                <span className="vd-def-label">Previous session</span>
+                                                <div className="vd-def-value">
+                                                    {new Date(user.last_login).toLocaleString()}
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                    </div>
+
+                                    <div className="vd-session">
+                                        <div>
+                                            <h3>Session</h3>
+                                            <p>Sign out of this browser. Your API keys stay active.</p>
+                                        </div>
+                                        <button type="button" className="vd-btn vd-btn--ghost" onClick={handleLogout}>
+                                            <LogOut size={14} aria-hidden="true" />
+                                            Sign out
+                                        </button>
+                                    </div>
+                                </section>
+                            )}
+                        </motion.div>
+                    </AnimatePresence>
+
+                    <footer className="vd-footer">
+                        <div className="vd-footer-left">
+                            <span className="vd-footer-brand">
+                                <Zap size={11} fill="currentColor" aria-hidden="true" />
+                                VoltEdge
+                            </span>
+                            <span>© 2026 VoltEdge</span>
+                        </div>
+                        <nav className="vd-footer-links" aria-label="Footer">
+                            <Link href="/">Home</Link>
+                            <Link href="/docs">Docs</Link>
+                            <Link href="/dashboard">Dashboard</Link>
+                            <a href="https://github.com/taslim19/CoreEdge" target="_blank" rel="noreferrer">
+                                GitHub
+                            </a>
+                        </nav>
+                    </footer>
+                </div>
+            </main>
+
+            <div className="vd-toast-wrap">
+                <AnimatePresence>
+                    {notice && (
+                        <motion.div
+                            key={`${notice.kind}-${notice.message}`}
+                            className={`vd-toast vd-toast--${notice.kind}`}
+                            role="status"
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 8 }}
+                            transition={{ duration: 0.18 }}
+                        >
+                            <span className="vd-toast-dot" aria-hidden="true" />
+                            <span>{notice.message}</span>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
         </div>
     );
 }
@@ -1277,7 +1077,6 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     const telegramWidgetContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        // Initialize Google Identity Services
         window.handleGoogleResponse = async (response: any) => {
             setLoading(true);
             try {
@@ -1287,6 +1086,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                     body: JSON.stringify({ credential: response.credential })
                 });
                 const data = await res.json();
+
                 if (data.success) {
                     onSuccess();
                 } else {
@@ -1339,8 +1139,8 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                 setError('Google Script not loaded');
             }
         } else if (provider === 'telegram') {
-            // Check if we are in a Mini App
-            const isMiniApp = typeof window !== 'undefined' && (window as any).Telegram?.WebApp?.initData;
+            const isMiniApp = (window as any).Telegram?.WebApp?.initData;
+
             if (isMiniApp) {
                 setToastMessage('Auto-authenticating via Telegram...');
                 setShowToast(true);
@@ -1348,27 +1148,24 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                     setShowToast(false);
                     onSuccess();
                 }, 2000);
+            } else if (telegramWidgetContainerRef.current && telegramWidgetContainerRef.current.children.length === 0) {
+                setToastMessage('Loading Telegram Login...');
+                setShowToast(true);
+
+                const script = document.createElement('script');
+                script.src = 'https://telegram.org/js/telegram-widget.js?22';
+                script.setAttribute('data-telegram-login', 'voltedgebot');
+                script.setAttribute('data-size', 'large');
+                script.setAttribute('data-auth-url', '/api/v2/auth/telegram');
+                script.setAttribute('data-request-access', 'write');
+                script.async = true;
+                telegramWidgetContainerRef.current.appendChild(script);
+
+                setTimeout(() => setShowToast(false), 2000);
             } else {
-                // Standalone flow: Use the Telegram Login Widget
-                if (telegramWidgetContainerRef.current && !telegramWidgetContainerRef.current.hasChildNodes()) {
-                    setToastMessage('Loading Telegram Login...');
-                    setShowToast(true);
-
-                    const script = document.createElement('script');
-                    script.src = 'https://telegram.org/js/telegram-widget.js?22';
-                    script.setAttribute('data-telegram-login', 'voltedgebot'); // Fallback bot username
-                    script.setAttribute('data-size', 'large');
-                    script.setAttribute('data-auth-url', '/api/v2/auth/telegram');
-                    script.setAttribute('data-request-access', 'write');
-                    script.async = true;
-
-                    telegramWidgetContainerRef.current.appendChild(script);
-                    setTimeout(() => setShowToast(false), 2000);
-                } else {
-                    setToastMessage('Please use the widget below');
-                    setShowToast(true);
-                    setTimeout(() => setShowToast(false), 2000);
-                }
+                setToastMessage('Please use the widget below');
+                setShowToast(true);
+                setTimeout(() => setShowToast(false), 3000);
             }
         } else {
             setToastMessage('Coming Soon!');
@@ -1377,374 +1174,105 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         }
     };
 
-    // Telegram Icon SVG Component
-    const TelegramIcon = () => (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.64 8.8C16.49 10.38 15.84 14.19 15.51 15.96C15.37 16.71 15.09 16.96 14.83 16.99C14.25 17.04 13.81 16.61 13.25 16.24C12.37 15.66 11.87 15.3 11.02 14.74C10.03 14.09 10.67 13.73 11.23 13.15C11.38 13 13.92 10.69 13.97 10.48C13.98 10.45 13.98 10.35 13.92 10.3C13.86 10.25 13.78 10.27 13.72 10.28C13.63 10.3 12.33 11.16 9.81 12.86C9.44 13.11 9.11 13.23 8.81 13.23C8.48 13.22 7.84 13.04 7.37 12.89C6.79 12.7 6.32 12.6 6.36 12.28C6.38 12.11 6.61 11.94 7.06 11.75C9.84 10.54 11.7 9.74 12.64 9.35C15.31 8.24 15.87 8.05 16.23 8.05C16.31 8.05 16.49 8.07 16.61 8.17C16.71 8.25 16.74 8.36 16.75 8.44C16.76 8.52 16.7 8.71 16.64 8.8Z" fill="#24A1DE" />
-        </svg>
-    );
-
-    // Google Icon SVG Component
-    const GoogleIcon = () => (
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.64 9.20454C17.64 8.56636 17.5827 7.95272 17.4764 7.36363H9V10.845H13.8436C13.635 11.97 13.0009 12.9231 12.0477 13.5613V15.8195H14.9564C16.6582 14.2527 17.64 11.9454 17.64 9.20454Z" fill="#4285F4" />
-            <path d="M9 18C11.43 18 13.467 17.1941 14.9564 15.8195L12.0477 13.5613C11.2418 14.1013 10.2109 14.4204 9 14.4204C6.65454 14.4204 4.67182 12.8372 3.96409 10.71H0.957275V13.0418C2.43818 15.9831 5.48182 18 9 18Z" fill="#34A853" />
-            <path d="M3.96409 10.71C3.78409 10.17 3.68182 9.59318 3.68182 9C3.68182 8.40681 3.78409 7.83 3.96409 7.29V4.95818H0.957273C0.347727 6.17318 0 7.54772 0 9C0 10.4523 0.347727 11.8268 0.957273 13.0418L3.96409 10.71Z" fill="#FBBC05" />
-            <path d="M9 3.57955C10.3214 3.57955 11.5077 4.03364 12.4405 4.92545L15.0218 2.34409C13.4632 0.891818 11.4259 0 9 0C5.48182 0 2.43818 2.01682 0.957275 4.95818L3.96409 7.29C4.67182 5.16273 6.65454 3.57955 9 3.57955Z" fill="#EA4335" />
-        </svg>
-    );
-
     return (
-        <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '100vh',
-            padding: '2rem',
-            background: '#000000',
-            position: 'relative',
-            fontFamily: "'Inter', sans-serif"
-        }}>
-            {/* Decorative Technical Elements */}
-            <div style={{
-                position: 'absolute',
-                top: '2rem',
-                left: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>+</div>
-            <div style={{
-                position: 'absolute',
-                top: '2rem',
-                right: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>×</div>
-            <div style={{
-                position: 'absolute',
-                bottom: '2rem',
-                left: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>+</div>
-            <div style={{
-                position: 'absolute',
-                bottom: '2rem',
-                right: '2rem',
-                color: 'rgba(0, 240, 255, 0.1)',
-                fontSize: '24px',
-                fontFamily: 'monospace',
-                fontWeight: 'bold',
-                zIndex: 0,
-                pointerEvents: 'none'
-            }}>×</div>
-
-            {/* Toast Notification */}
-            <AnimatePresence>
-                {showToast && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        style={{
-                            position: 'fixed',
-                            top: '2rem',
-                            right: '2rem',
-                            background: 'rgba(0, 240, 255, 0.1)',
-                            border: '1px solid #00F0FF',
-                            borderRadius: '12px',
-                            padding: '1rem 1.5rem',
-                            color: '#00F0FF',
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: '600',
-                            zIndex: 1000,
-                            boxShadow: '0 0 12px rgba(0, 240, 255, 0.3)',
-                            backdropFilter: 'blur(20px)'
-                        }}
-                    >
-                        {toastMessage}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            <div style={{
-                width: '100%',
-                maxWidth: '400px',
-                padding: '2.5rem',
-                borderRadius: '24px',
-                background: 'rgba(255, 255, 255, 0.03)',
-                backdropFilter: 'blur(24px)',
-                WebkitBackdropFilter: 'blur(24px)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                boxShadow: '0 0 20px rgba(0, 240, 255, 0.1)',
-                position: 'relative',
-                zIndex: 1
-            }}>
-                <h1 style={{
-                    fontSize: '2rem',
-                    fontWeight: 900,
-                    marginBottom: '0.5rem',
-                    textAlign: 'center',
-                    color: '#FFFFFF',
-                    fontFamily: "'Inter', sans-serif"
-                }}>
-                    {isLogin ? 'Login' : 'Sign Up'}
-                </h1>
-                <p style={{
-                    color: 'rgba(255, 255, 255, 0.6)',
-                    textAlign: 'center',
-                    marginBottom: '2rem',
-                    fontFamily: "'Inter', sans-serif"
-                }}>
-                    {isLogin ? 'Welcome back!' : 'Create your account'}
-                </p>
+        <main className="vd-auth-main">
+            <div className="vd-auth-card">
+                <span className="vd-eyebrow">
+                    <span className="vd-dot" aria-hidden="true" />
+                    Console access
+                </span>
+                <h1>{isLogin ? 'Login' : 'Sign Up'}</h1>
+                <p className="vd-auth-sub">{isLogin ? 'Welcome back!' : 'Create your account'}</p>
 
                 {error && (
-                    <div style={{
-                        padding: '0.75rem',
-                        borderRadius: '12px',
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#ef4444',
-                        marginBottom: '1rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        fontSize: '0.9rem',
-                        fontFamily: "'Inter', sans-serif"
-                    }}>
-                        <AlertCircle size={16} />
-                        {error}
+                    <div className="vd-alert" role="alert">
+                        <AlertCircle size={16} aria-hidden="true" />
+                        <span>{error}</span>
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <input
-                        type="email"
-                        placeholder="Email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        style={{
-                            padding: '0.875rem',
-                            borderRadius: '12px',
-                            background: 'rgba(0, 0, 0, 0.3)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: '#FFFFFF',
-                            fontSize: '1rem',
-                            fontFamily: "'Inter', sans-serif",
-                            transition: 'all 0.3s',
-                            outline: 'none'
-                        }}
-                        onFocus={(e) => {
-                            e.currentTarget.style.borderColor = '#00F0FF';
-                            e.currentTarget.style.boxShadow = '0 0 8px rgba(0, 240, 255, 0.2)';
-                        }}
-                        onBlur={(e) => {
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                            e.currentTarget.style.boxShadow = 'none';
-                        }}
-                    />
-                    <input
-                        type="password"
-                        placeholder="Password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        style={{
-                            padding: '0.875rem',
-                            borderRadius: '12px',
-                            background: 'rgba(0, 0, 0, 0.3)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: '#FFFFFF',
-                            fontSize: '1rem',
-                            fontFamily: "'Inter', sans-serif",
-                            transition: 'all 0.3s',
-                            outline: 'none'
-                        }}
-                        onFocus={(e) => {
-                            e.currentTarget.style.borderColor = '#00F0FF';
-                            e.currentTarget.style.boxShadow = '0 0 8px rgba(0, 240, 255, 0.2)';
-                        }}
-                        onBlur={(e) => {
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                            e.currentTarget.style.boxShadow = 'none';
-                        }}
-                    />
+                <form className="vd-auth-form" onSubmit={handleSubmit}>
+                    <label className="vd-input">
+                        <span>Email</span>
+                        <input
+                            type="email"
+                            placeholder="Email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                        />
+                    </label>
+                    <label className="vd-input">
+                        <span>Password</span>
+                        <input
+                            type="password"
+                            placeholder="Password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            minLength={8}
+                        />
+                    </label>
                     <button
                         type="submit"
+                        className="vd-btn vd-btn--primary vd-btn--lg vd-btn--block"
                         disabled={loading}
-                        style={{
-                            padding: '0.875rem',
-                            borderRadius: '12px',
-                            background: '#00F0FF',
-                            border: 'none',
-                            color: '#000000',
-                            fontSize: '1rem',
-                            fontWeight: 700,
-                            cursor: loading ? 'not-allowed' : 'pointer',
-                            opacity: loading ? 0.6 : 1,
-                            fontFamily: "'Inter', sans-serif",
-                            transition: 'all 0.3s',
-                            boxShadow: '0 0 12px rgba(0, 240, 255, 0.3)'
-                        }}
-                        onMouseEnter={(e) => {
-                            if (!loading) {
-                                e.currentTarget.style.boxShadow = '0 0 20px rgba(0, 240, 255, 0.5)';
-                                e.currentTarget.style.transform = 'translateY(-1px)';
-                            }
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.boxShadow = '0 0 12px rgba(0, 240, 255, 0.3)';
-                            e.currentTarget.style.transform = 'translateY(0)';
-                        }}
                     >
-                        {loading ? 'Please wait...' : (isLogin ? 'Login' : 'Sign Up')}
+                        {loading ? 'Please wait...' : isLogin ? 'Login' : 'Sign Up'}
                     </button>
                 </form>
 
-                {/* Social Login Buttons */}
-                <div style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    <button
-                        type="button"
-                        onClick={() => handleSocialLogin('telegram')}
-                        style={{
-                            padding: '0.875rem',
-                            borderRadius: '12px',
-                            background: '#000000',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            color: '#FFFFFF',
-                            fontSize: '0.95rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            fontFamily: "'Inter', sans-serif",
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.75rem',
-                            transition: 'all 0.3s'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.4)';
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-                            e.currentTarget.style.background = '#000000';
-                        }}
-                    >
+                <div className="vd-or">
+                    <span>or</span>
+                </div>
+
+                <div className="vd-social">
+                    <button type="button" className="vd-social-btn" onClick={() => handleSocialLogin('telegram')}>
                         <TelegramIcon />
                         Continue with Telegram
                     </button>
 
-                    {/* Container for the Telegram Widget */}
-                    <div
-                        ref={telegramWidgetContainerRef}
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'center',
-                            marginTop: '0.5rem',
-                            minHeight: '40px'
-                        }}
-                    />
-                    <button
-                        type="button"
-                        onClick={() => handleSocialLogin('google')}
-                        style={{
-                            padding: '0.875rem',
-                            borderRadius: '12px',
-                            background: '#000000',
-                            border: '1px solid rgba(255, 255, 255, 0.2)',
-                            color: '#FFFFFF',
-                            fontSize: '0.95rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            fontFamily: "'Inter', sans-serif",
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.75rem',
-                            transition: 'all 0.3s'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.4)';
-                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.2)';
-                            e.currentTarget.style.background = '#000000';
-                        }}
-                    >
+                    <div ref={telegramWidgetContainerRef} className="vd-telegram-container" />
+
+                    <button type="button" className="vd-social-btn" onClick={() => handleSocialLogin('google')}>
                         <GoogleIcon />
                         Continue with Google
                     </button>
                 </div>
 
-                <p style={{
-                    textAlign: 'center',
-                    marginTop: '1.5rem',
-                    color: 'rgba(255, 255, 255, 0.6)',
-                    fontFamily: "'Inter', sans-serif"
-                }}>
+                <p className="vd-auth-switch">
                     {isLogin ? "Don't have an account? " : 'Already have an account? '}
                     <button
+                        type="button"
                         onClick={() => {
                             setIsLogin(!isLogin);
                             setError('');
-                        }}
-                        style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#00F0FF',
-                            cursor: 'pointer',
-                            textDecoration: 'underline',
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 600,
-                            transition: 'all 0.3s'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.textShadow = '0 0 8px rgba(0, 240, 255, 0.5)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.textShadow = 'none';
                         }}
                     >
                         {isLogin ? 'Sign up' : 'Login'}
                     </button>
                 </p>
 
-                <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-                    <Link href="/" style={{
-                        color: 'rgba(255, 255, 255, 0.6)',
-                        textDecoration: 'none',
-                        fontSize: '0.9rem',
-                        fontFamily: "'Inter', sans-serif",
-                        transition: 'all 0.3s'
-                    }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.color = '#00F0FF';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.color = 'rgba(255, 255, 255, 0.6)';
-                        }}
-                    >
-                        ← Back to home
-                    </Link>
-                </div>
+                <Link href="/" className="vd-back">
+                    ← Back to home
+                </Link>
             </div>
-        </div>
+
+            <AnimatePresence>
+                {showToast && (
+                    <motion.div
+                        className="vd-toast-wrap"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        <div className="vd-toast" role="status">
+                            <span className="vd-toast-dot" aria-hidden="true" />
+                            <span>{toastMessage}</span>
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </main>
     );
 }
