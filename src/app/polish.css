@@ -15,12 +15,39 @@
   font-display: swap;
 }
 
+/* Taste Skill adaptation: one neutral system, with the existing azure brand. */
 :root {
   --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --taste-bg: #101112;
+  --taste-surface: #191b1d;
+  --taste-ink: #f3f3f0;
+  --taste-muted: #b0b3b5;
+  --taste-line: #35383b;
+  --taste-accent: #8fb5ff;
+  --taste-on-accent: #101828;
+  --taste-radius: 8px;
+  --taste-control-radius: 6px;
+  --taste-wrap: 1200px;
+  --taste-gutter: clamp(16px, 3.34vw, 48px);
+  --taste-ease: cubic-bezier(.22, 1, .36, 1);
+  color-scheme: dark;
+}
+
+html[data-theme='light'] {
+  --taste-bg: #f7f7f4;
+  --taste-surface: #ffffff;
+  --taste-ink: #202224;
+  --taste-muted: #575d63;
+  --taste-line: #d9dcda;
+  --taste-accent: #2f68e8;
+  --taste-on-accent: #ffffff;
+  color-scheme: light;
 }
 
 body {
+  background-color: var(--taste-bg);
+  color: var(--taste-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

@@ -4,11 +4,11 @@ import React, { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import './home.css';
 import {
-    Upload, Copy, Check, Zap, Globe,
-    QrCode, Code2, ArrowRight, ExternalLink,
+    Upload, Copy, Check,
+    QrCode, ArrowRight, ExternalLink,
     Image as ImageIcon, Sun, Moon, MessageSquare,
     LayoutDashboard, Link2,
-    FileUp, Database, Share2, Github, ArrowUpRight,
+    FileUp, Github, ArrowUpRight,
     History
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -35,7 +35,6 @@ export default function Home() {
     const [showToast, setShowToast] = useState(false);
     const [theme, setTheme] = useState<'dark' | 'light'>('dark');
     const [isTelegram, setIsTelegram] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
     const [apiTab, setApiTab] = useState<ApiTab>('curl');
 
     useEffect(() => {
@@ -56,10 +55,6 @@ export default function Home() {
             setIsTelegram(true);
         }
 
-        const onScroll = () => setScrolled(window.scrollY > 12);
-        onScroll();
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
     const toggleTheme = () => {
@@ -293,20 +288,15 @@ export default function Home() {
 
     return (
         <div className="ve">
-            <header className={`ve-nav ${scrolled ? 'is-scrolled' : ''}`}>
+            <header className="ve-nav">
                 <div className="ve-nav-inner">
                     <Link href="/" className="ve-brand">
-                        <span className="ve-brand-mark">
-                            <Zap size={15} strokeWidth={2.6} fill="currentColor" />
-                        </span>
-                        <span><b>Volt</b><i>Edge</i></span>
+                        <span>VoltEdge</span>
                     </Link>
 
-                    <nav className="ve-links">
+                    <nav className="ve-links" aria-label="Main navigation">
                         <a href="#features">Features</a>
-                        <a href="#how">How it works</a>
                         <a href="#api">API</a>
-                        <Link href="/docs">Docs</Link>
                     </nav>
 
                     <div className="ve-nav-actions">
@@ -317,12 +307,13 @@ export default function Home() {
                         >
                             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                         </button>
+                        <Link href="/docs" className="ve-nav-docs">Docs</Link>
                         <Link href="/dashboard" className="ve-btn ve-btn--ghost">
                             <LayoutDashboard size={14} />
                             Dashboard
                         </Link>
                         <a href="#upload" className="ve-btn ve-btn--primary">
-                            Upload
+                            Upload a file
                             <ArrowRight size={14} />
                         </a>
                     </div>
@@ -340,14 +331,10 @@ export default function Home() {
                                 animate={{ opacity: 1 }}
                                 transition={{ duration: 0.3 }}
                             >
-                                <h1>
-                                    Upload media.<br />
-                                    Share a direct link.
-                                </h1>
+                                <h1>Media hosting<br />for developers</h1>
                                 <p className="ve-hero-sub">
-                                    Turn an image or video into a link you can share.
-                                    Choose a custom name, copy the URL, or share a QR code.
-                                    Start here, without an account.
+                                    Upload images and video up to 2 GB. Get a shareable link
+                                    with a custom name, in your browser or through the API.
                                 </p>
 
                                 <div className="ve-cta-row">
@@ -356,16 +343,12 @@ export default function Home() {
                                         Upload a file
                                     </a>
                                     <Link href="/docs" className="ve-btn ve-btn--ghost ve-btn--lg">
-                                        Read the API
+                                        Read API docs
                                         <ArrowRight size={15} />
                                     </Link>
                                 </div>
 
-                                <div className="ve-hero-meta">
-                                    <span><Check size={12} /> No account needed</span>
-                                    <span><Check size={12} /> Up to 2 GB</span>
-                                    <span><Check size={12} /> Images &amp; video</span>
-                                </div>
+                                <p className="ve-hero-meta">Browser uploads do not require an account.</p>
                             </motion.div>
 
                             <motion.div
@@ -380,40 +363,46 @@ export default function Home() {
                                             <Upload size={13} />
                                             New upload
                                         </span>
-                                        <span className="ve-upload-state">
+                                        <span className="ve-upload-state" role="status" aria-live="polite">
                                             <span className={uploading ? 've-dot ve-dot--amber' : 've-dot'} />
                                             {uploading ? 'Uploading' : 'Ready'}
                                         </span>
                                     </div>
 
+                                    <label className="ve-field-label" htmlFor="custom-name">Custom link name <span>(optional)</span></label>
                                     <div className="ve-field">
                                         <span className="ve-field-prefix">voltedge.link/i/</span>
                                         <input
+                                            id="custom-name"
                                             type="text"
                                             placeholder="custom-slug"
                                             value={customId}
                                             onChange={(e) => setCustomId(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-                                            aria-label="Custom file name"
                                         />
-                                        <span className="ve-field-tag">optional</span>
                                     </div>
 
                                     <div
                                         className={`ve-drop ${isDragging ? 'is-drag' : ''} ${uploading ? 'is-uploading' : ''}`}
-                                        onDragOver={handleDragOver}
+                                        onDragOver={(e) => { if (uploading) { e.preventDefault(); return; } handleDragOver(e); }}
                                         onDragLeave={handleDragLeave}
-                                        onDrop={handleDrop}
+                                        onDrop={(e) => { if (uploading) { e.preventDefault(); return; } handleDrop(e); }}
                                         onClick={() => !uploading && document.getElementById('fileInput')?.click()}
                                         role="button"
-                                        tabIndex={0}
+                                        tabIndex={uploading ? -1 : 0}
+                                        aria-disabled={uploading}
+                                        aria-label={uploading ? "Uploading file" : "Choose an image or video to upload"}
                                         onKeyDown={(e) => {
-                                            if (e.key === 'Enter' || e.key === ' ') document.getElementById('fileInput')?.click();
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault();
+                                                if (!uploading) document.getElementById('fileInput')?.click();
+                                            }
                                         }}
                                     >
                                         <input
                                             type="file"
                                             id="fileInput"
                                             hidden
+                                            disabled={uploading}
                                             accept="image/*,video/*"
                                             onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
                                         />
@@ -453,7 +442,6 @@ export default function Home() {
                                                         <span className="ve-chip">JPG</span>
                                                         <span className="ve-chip">WEBP</span>
                                                         <span className="ve-chip">MP4</span>
-                                                        <span className="ve-chip">2 GB</span>
                                                     </div>
                                                 </>
                                             )}
@@ -501,6 +489,7 @@ export default function Home() {
                                                             className="ve-mini-btn"
                                                             onClick={() => setShowQr(!showQr)}
                                                             aria-label="Show QR code"
+                                                            aria-expanded={showQr}
                                                         >
                                                             <QrCode size={14} />
                                                         </button>
@@ -541,6 +530,7 @@ export default function Home() {
                                         <div className="ve-history">
                                             <button
                                                 className="ve-history-toggle"
+                                                aria-expanded={isHistoryOpen}
                                                 onClick={() => setIsHistoryOpen(!isHistoryOpen)}
                                             >
                                                 <History size={12} />
@@ -602,195 +592,26 @@ export default function Home() {
                     </div>
                 </section>
 
-                {/* ---------------- UPLOAD OPTIONS ---------------- */}
-                <div className="ve-metrics">
-                    <div className="ve-shell">
-                        <div className="ve-metrics-grid">
-                            <div className="ve-metric">
-                                <div className="ve-metric-value">Direct links</div>
-                                <div className="ve-metric-label">Copy a URL after upload</div>
-                            </div>
-                            <div className="ve-metric">
-                                <div className="ve-metric-value">Custom names</div>
-                                <div className="ve-metric-label">Choose your own link slug</div>
-                            </div>
-                            <div className="ve-metric">
-                                <div className="ve-metric-value">Up to 2 GB</div>
-                                <div className="ve-metric-label">Direct-to-storage uploads</div>
-                            </div>
-                            <div className="ve-metric">
-                                <div className="ve-metric-value">Browser or API</div>
-                                <div className="ve-metric-label">Upload your way</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="ve-shell">
-                    <div className="ve-stack">
-                        <span className="ve-stack-label">Built on</span>
-                        <div className="ve-stack-list">
-                            <span>Next.js</span><i>/</i>
-                            <span>Telegram Bot API</span><i>/</i>
-                            <span>Upstash Redis</span><i>/</i>
-                            <span>Cloudflare R2</span><i>/</i>
-                            <span>Vercel Edge</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ---------------- FEATURES ---------------- */}
-                <section className="ve-section" id="features">
-                    <div className="ve-shell">
+                {/* The live upload above is the product visual; no simulated controls. */}
+                <section className="ve-section ve-sharing" id="features">
+                    <div className="ve-shell ve-sharing-grid">
                         <div className="ve-section-head">
-                            <div>
-                                <h2>From file to shareable link.</h2>
-                            </div>
-                            <p>
-                                Upload in the browser or connect your application.
-                                Keep the same simple sharing workflow either way.
-                            </p>
+                            <h2>Links made for sharing</h2>
+                            <p>Choose a name, send a QR code, or use the URL in your application.</p>
                         </div>
-
-                        <div className="ve-bento">
-                            <div className="ve-card ve-card--a">
-                                <div className="ve-card-icon"><Zap size={16} /></div>
-                                <h3>Delivery without the detour</h3>
-                                <p>
-                                    Every request is answered with a 302 straight to the file.
-                                    The link resolves to the stored media rather than loading
-                                    an extra download page.
-                                </p>
-                                <div className="ve-card-visual">
-                                    <div className="ve-path">
-                                        <span className="ve-node"><i><Share2 size={12} /></i>You</span>
-                                        <span className="ve-wire" />
-                                        <span className="ve-node is-hot"><i><Zap size={12} /></i>Edge</span>
-                                        <span className="ve-wire" />
-                                        <span className="ve-node"><i><Database size={12} /></i>Storage</span>
-                                        <span className="ve-wire" />
-                                        <span className="ve-node"><i><Globe size={12} /></i>Viewer</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="ve-card ve-card--b">
-                                <div className="ve-card-icon"><Database size={16} /></div>
-                                <h3>Room for larger files</h3>
-                                <p>
-                                    Upload images and videos up to 2 GB. Larger files go directly
-                                    to storage, with progress shown as they transfer.
-                                </p>
-                                <div className="ve-card-visual">
-                                    <div className="ve-card-foot">
-                                        <span>Per-file limit</span>
-                                        <b>2 GB</b>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="ve-card ve-card--c">
-                                <div className="ve-card-icon"><Code2 size={16} /></div>
-                                <h3>API v2</h3>
-                                <p>Keys, rate limits and webhooks. Drop it into a script in minutes.</p>
-                                <div className="ve-mini-code">
-                                    <span className="c"># authenticated upload</span>{'\n'}
-                                    <span className="k">POST</span> /api/v2/upload{'\n'}
-                                    <span className="k">X-API-Key</span>: <span className="s">YOUR_API_KEY</span>
-                                </div>
-                                <div className="ve-card-foot">
-                                    <span>REST · JSON</span>
-                                    <b>v2 stable</b>
-                                </div>
-                            </div>
-
-                            <div className="ve-card ve-card--d">
-                                <div className="ve-card-icon"><Link2 size={16} /></div>
-                                <h3>Links you&apos;d actually share</h3>
-                                <p>
-                                    Claim a human-readable slug instead of a random hash.
-                                    Predictable URLs make great READMEs, decks and QR codes.
-                                </p>
-                                <div className="ve-url-stack">
-                                    <div className="ve-url-row is-active">
-                                        <i>/i/</i>
-                                        <span>launch-day</span>
-                                        <span className="ve-url-tag">custom</span>
-                                    </div>
-                                    <div className="ve-url-row">
-                                        <i>/i/</i>
-                                        <span>OGz8Jq2a</span>
-                                        <span className="ve-url-tag">auto</span>
-                                    </div>
-                                    <div className="ve-url-row">
-                                        <i>/i/</i>
-                                        <span>team-avatar-2026</span>
-                                        <span className="ve-url-tag">custom</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="ve-card ve-card--e">
-                                <div className="ve-card-icon"><QrCode size={16} /></div>
-                                <h3>Scan, share, done</h3>
-                                <p>Every upload ships with a QR code and view counter. No extra tooling.</p>
-                                <div className="ve-tile-row">
-                                    <div className="ve-qr-tile">
-                                        <QRCodeSVG value="https://voltedge.link/i/demo" size={62} />
-                                    </div>
-                                    <div className="ve-tile-copy">
-                                        <b>QR included</b>
-                                        <span>Print it, pin it, put it on a slide.</span>
-                                    </div>
-                                </div>
-                                <div className="ve-card-foot">
-                                    <span>views tracked</span>
-                                    <b>per asset</b>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* ---------------- HOW ---------------- */}
-                <section className="ve-section" id="how">
-                    <div className="ve-shell">
-                        <div className="ve-section-head">
-                            <div>
-                                <h2>Three steps. One redirect.</h2>
-                            </div>
-                            <p>
-                                Upload a file, let VoltEdge prepare the link, then share it
-                                wherever your media needs to go.
-                            </p>
-                        </div>
-
-                        <div className="ve-steps">
-                            <div className="ve-step">
-                                <div className="ve-step-num">01</div>
-                                <h3>Drop the file</h3>
-                                <p>
-                                    Drag it into the card above, send it to the bot, or
-                                    {' '}<code>POST</code> it to the API. Files up to 10 MB go through the
-                                    server; anything bigger uploads straight to storage.
-                                </p>
-                            </div>
-                            <div className="ve-step">
-                                <div className="ve-step-num">02</div>
-                                <h3>Prepare the link</h3>
-                                <p>
-                                    VoltEdge stores the media and its metadata, then returns
-                                    a shareable URL with your custom name or a generated ID.
-                                </p>
-                            </div>
-                            <div className="ve-step">
-                                <div className="ve-step-num">03</div>
-                                <h3>Share the link</h3>
-                                <p>
-                                    Copy the URL, grab the QR, or read it from the JSON endpoint.
-                                    Every request after that is a cheap redirect at the edge.
-                                </p>
-                            </div>
+                        <div className="ve-feature-list">
+                            <article className="ve-feature-row">
+                                <Link2 size={22} aria-hidden="true" />
+                                <div><h3>Name your link</h3><p>Set a custom name before uploading, or let VoltEdge generate an ID.</p></div>
+                            </article>
+                            <article className="ve-feature-row">
+                                <QrCode size={22} aria-hidden="true" />
+                                <div><h3>Share a QR code</h3><p>Open the QR code beside your uploaded file and share the same link across devices.</p></div>
+                            </article>
+                            <article className="ve-feature-row">
+                                <ArrowUpRight size={22} aria-hidden="true" />
+                                <div><h3>Deliver the media</h3><p>A 302 redirect sends each visitor to the stored file, without an extra download page.</p></div>
+                            </article>
                         </div>
                     </div>
                 </section>
@@ -800,19 +621,14 @@ export default function Home() {
                     <div className="ve-shell">
                         <div className="ve-api-grid">
                             <div className="ve-api-copy">
-                                <h2>One endpoint. Every upload.</h2>
+                                <h2>Media uploads in your code</h2>
                                 <p>
-                                    Anonymous calls work out of the box. Add an API key when you
-                                    need higher limits, webhooks, or a record of everything you shipped.
+                                    Send a file and receive its link as JSON. Use an API key
+                                    for authenticated uploads, then manage keys and webhooks in the dashboard.
                                 </p>
-                                <ul className="ve-api-list">
-                                    <li><Check size={14} /> API keys with custom rate limits</li>
-                                    <li><Check size={14} /> JWT and key auth, both supported</li>
-                                    <li><Check size={14} /> Webhooks on upload and delete</li>
-                                    <li><Check size={14} /> Versioned, stable JSON responses</li>
-                                </ul>
+                                <p className="ve-api-note">In the browser, files over 10 MB upload directly to storage. Progress stays visible while the file transfers.</p>
                                 <Link href="/docs" className="ve-btn ve-btn--ghost">
-                                    Full API reference
+                                    Read API docs
                                     <ArrowUpRight size={14} />
                                 </Link>
                             </div>
@@ -845,7 +661,7 @@ export default function Home() {
                 {/* ---------------- CTA ---------------- */}
                 <div className="ve-shell">
                     <section className="ve-cta">
-                        <h2>Have a file ready?</h2>
+                        <h2>Your next media upload</h2>
                         <p>
                             Upload an image or video without signing up.
                             Use the dashboard to manage API keys and webhooks.
@@ -856,7 +672,7 @@ export default function Home() {
                                 Upload a file
                             </a>
                             <Link href="/dashboard" className="ve-btn ve-btn--ghost ve-btn--lg">
-                                Create an account
+                                Open dashboard
                                 <ArrowRight size={15} />
                             </Link>
                         </div>
@@ -870,10 +686,7 @@ export default function Home() {
                         <div className="ve-footer-grid">
                             <div className="ve-footer-brand">
                                 <Link href="/" className="ve-brand">
-                                    <span className="ve-brand-mark">
-                                        <Zap size={15} strokeWidth={2.6} fill="currentColor" />
-                                    </span>
-                                    <span><b>Volt</b><i>Edge</i></span>
+                                    <span>VoltEdge</span>
                                 </Link>
                                 <p>
                                     Media hosting for images and video.
@@ -925,6 +738,7 @@ export default function Home() {
                 {showToast && (
                     <motion.div
                         className="ve-toast"
+                        role="status"
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 12 }}

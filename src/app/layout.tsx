@@ -3,8 +3,12 @@ import './polish.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'VoltEdge | Premium Edge Image Hosting',
-    description: 'Scalable, edge-based image hosting system that minimizes server bandwidth by redirecting directly to distributed storage infrastructure.',
+    title: 'VoltEdge | Media hosting for developers',
+    description: 'Upload images and videos up to 2 GB, share a direct link, or connect your application with the VoltEdge API.',
+    other: {
+        'page-type': 'software',
+        'site-kind': 'software',
+    },
 };
 
 import { Analytics } from "@vercel/analytics/react"
@@ -17,7 +21,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }) {
     return (
-        <html lang="en">
+        <html lang="en" data-type="software" data-radius="sharp" data-buttons="solid">
             <head>
                 <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
             </head>

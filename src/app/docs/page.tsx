@@ -15,7 +15,6 @@ import {
     ShieldCheck,
     Sun,
     Moon,
-    Zap,
 } from 'lucide-react';
 import './docs.css';
 
@@ -433,13 +432,7 @@ func main() {
             <header className="docs-topbar">
                 <div className="docs-topbar-inner">
                     <Link href="/" className="docs-brand">
-                        <span className="docs-brand-mark">
-                            <Zap size={14} strokeWidth={2.6} fill="currentColor" aria-hidden="true" />
-                        </span>
-                        <span>
-                            <b>Volt</b>
-                            <i>Edge</i>
-                        </span>
+                        <span className="docs-wordmark">VoltEdge</span>
                     </Link>
                     <span className="docs-topbar-tag">API Reference</span>
 
@@ -499,12 +492,28 @@ func main() {
                 </aside>
 
                 <main className="docs-main" id="main-content" tabIndex={-1}>
+                    <details className="docs-mobile-index">
+                        <summary>API reference index <span>Sections and endpoints</span></summary>
+                        <nav aria-label="Mobile documentation index">
+                            {NAV_GROUPS.map((group) => (
+                                <div key={group.id}>
+                                    <a className="docs-mobile-group" href={`#${group.id}`}>{group.label}</a>
+                                    {group.items.map((item) => (
+                                        <a key={item.href} href={item.href}>
+                                            {item.method ? <MethodBadge method={item.method} /> : null}
+                                            {item.label}
+                                        </a>
+                                    ))}
+                                </div>
+                            ))}
+                        </nav>
+                    </details>
                     <header className="docs-hero">
                         <span className="docs-eyebrow">
                             <span className="docs-dot" aria-hidden="true" />
                             VoltEdge API
                         </span>
-                        <h1>Documentation</h1>
+                        <h1>VoltEdge API reference</h1>
                         <p className="docs-hero-lead">
                             The complete reference for VoltEdge developers. Upload and manage images, GIFs, and
                             videos through a <strong>REST API</strong> backed by Telegram edge storage.
@@ -516,6 +525,10 @@ func main() {
                             <span className="docs-chip">REST</span>
                             <span className="docs-chip docs-chip--success">2 GB max</span>
                         </div>
+                        <nav className="docs-start-links" aria-label="Start integrating">
+                            <a href="#upload">Send your first upload <ArrowRight size={16} aria-hidden="true" /></a>
+                            <a href="#auth-keys">Read authentication <ArrowRight size={16} aria-hidden="true" /></a>
+                        </nav>
                     </header>
 
                     {/* ================= GETTING STARTED ================= */}

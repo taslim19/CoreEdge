@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
     Key, Plus, Trash2, Copy, Check, LogOut, User,
-    Settings, Webhook as WebhookIcon, X, AlertCircle, Zap, Sun, Moon, Send
+    Settings, Webhook as WebhookIcon, X, AlertCircle, Sun, Moon, Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import './dashboard.css';
@@ -88,11 +88,8 @@ function GoogleIcon() {
 function Brand() {
     return (
         <Link href="/" className="vd-brand" aria-label="VoltEdge home">
-            <span className="vd-brand-mark">
-                <Zap size={15} strokeWidth={2.6} fill="currentColor" aria-hidden="true" />
-            </span>
             <span className="vd-brand-word">
-                <b>Volt</b><i>Edge</i>
+                VoltEdge
             </span>
         </Link>
     );
@@ -519,9 +516,9 @@ export default function Dashboard() {
                             </div>
                             <div>
                                 <span className="vd-eyebrow">
-                                    Console
+                                    Developer console
                                 </span>
-                                <h1>Dashboard</h1>
+                                <h1>API workspace</h1>
                                 <p>
                                     <span className="vd-account-email">{displayEmail}</span>
                                     <span className="vd-role">{isTelegram ? 'Telegram' : user.role || 'User'}</span>
@@ -545,6 +542,7 @@ export default function Dashboard() {
                         </dl>
                     </section>
 
+                    <div className="vd-workspace">
                     <div className="vd-toolbar">
                         <div className="vd-tabs" role="tablist" aria-label="Dashboard sections">
                             <button
@@ -593,6 +591,7 @@ export default function Dashboard() {
                         <motion.div
                             key={activeTab}
                             id={`vd-panel-${activeTab}`}
+                            className="vd-workspace-panel"
                             role="tabpanel"
                             aria-labelledby={`vd-tab-${activeTab}`}
                             initial={{ opacity: 0 }}
@@ -605,7 +604,7 @@ export default function Dashboard() {
                                     <div className="vd-sec-head">
                                         <div>
                                             <h2>API keys</h2>
-                                            <p>Manage your security credentials.</p>
+                                            <p>Create credentials, review rate limits, and revoke access.</p>
                                         </div>
                                         <button
                                             type="button"
@@ -692,7 +691,7 @@ export default function Dashboard() {
                                                     className="vd-btn vd-btn--primary"
                                                     onClick={createApiKey}
                                                 >
-                                                    Create
+                                                    Create API key
                                                 </button>
                                                 <button
                                                     type="button"
@@ -711,7 +710,7 @@ export default function Dashboard() {
                                                 <Key size={20} aria-hidden="true" />
                                             </span>
                                             <h3>No API keys found</h3>
-                                            <p>Generate your first API key to start integrating CoreEdge into your applications.</p>
+                                            <p>Create a key to authenticate requests from your application. Keep the full key in your server environment.</p>
                                             <button
                                                 type="button"
                                                 className="vd-btn vd-btn--ghost"
@@ -794,7 +793,7 @@ export default function Dashboard() {
                                     <div className="vd-sec-head">
                                         <div>
                                             <h2>Webhooks</h2>
-                                            <p>Receive a signed request when media is uploaded or deleted.</p>
+                                            <p>Configure endpoints for media upload and delete events.</p>
                                         </div>
                                         <button
                                             type="button"
@@ -860,7 +859,7 @@ export default function Dashboard() {
                                                     className="vd-btn vd-btn--primary"
                                                     onClick={createWebhook}
                                                 >
-                                                    Create
+                                                    Create webhook
                                                 </button>
                                                 <button
                                                     type="button"
@@ -932,7 +931,7 @@ export default function Dashboard() {
                                                                 title="Send a test request to this endpoint"
                                                             >
                                                                 <Send size={13} aria-hidden="true" />
-                                                                {testingId === webhook.id ? 'Sending...' : 'Test'}
+                                                                {testingId === webhook.id ? 'Sending...' : 'Send test'}
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -1022,6 +1021,26 @@ export default function Dashboard() {
                             )}
                         </motion.div>
                     </AnimatePresence>
+
+                    <aside className="vd-guide" aria-label="Workspace guidance">
+                        <span className="vd-eyebrow">{activeTab === 'keys' ? 'Credential guide' : activeTab === 'webhooks' ? 'Endpoint guide' : 'Account guide'}</span>
+                        <h2>{activeTab === 'keys' ? 'Keep access intentional.' : activeTab === 'webhooks' ? 'Verify your integration.' : 'Your account record.'}</h2>
+                        <p>{activeTab === 'keys'
+                            ? 'Use a separate key for each application so you can revoke access independently.'
+                            : activeTab === 'webhooks'
+                                ? 'Choose the events your endpoint needs, then send a test request.'
+                                : 'Your account ID identifies this workspace. Copy it from the account details when needed.'}</p>
+                        <div className="vd-guide-note">
+                            <h3>{activeTab === 'keys' ? 'Shown once' : activeTab === 'webhooks' ? 'Check your server logs' : 'Session access'}</h3>
+                            <p>{activeTab === 'keys'
+                                ? 'Copy a new key before dismissing it. Existing keys show only their prefix.'
+                                : activeTab === 'webhooks'
+                                    ? 'A dispatched test does not confirm delivery. Check the receiving endpoint to verify it arrived.'
+                                    : 'Signing out ends this browser session. It does not revoke your API keys.'}</p>
+                        </div>
+                        <Link href="/docs" className="vd-guide-link">Read API documentation <span aria-hidden="true">↗</span></Link>
+                    </aside>
+                    </div>
 
                     <footer className="vd-footer">
                         <div className="vd-footer-left">
