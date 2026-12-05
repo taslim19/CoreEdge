@@ -181,11 +181,6 @@ function CodeBlock({
     return (
         <div className="docs-code">
             <div className="docs-code-head">
-                <span className="docs-code-dots" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                </span>
                 <span className="docs-code-label">{label}</span>
                 <button
                     type="button"
@@ -503,7 +498,7 @@ func main() {
                     </div>
                 </aside>
 
-                <main className="docs-main">
+                <main className="docs-main" id="main-content" tabIndex={-1}>
                     <header className="docs-hero">
                         <span className="docs-eyebrow">
                             <span className="docs-dot" aria-hidden="true" />
@@ -804,11 +799,6 @@ func main() {
 
                         <div className="docs-code">
                             <div className="docs-code-head">
-                                <span className="docs-code-dots" aria-hidden="true">
-                                    <i />
-                                    <i />
-                                    <i />
-                                </span>
                                 <div className="docs-tabs" role="tablist" aria-label="Code examples">
                                     {LANGUAGES.map((lang) => (
                                         <button
@@ -1119,11 +1109,6 @@ func main() {
 
                         <div className="docs-code">
                             <div className="docs-code-head">
-                                <span className="docs-code-dots" aria-hidden="true">
-                                    <i />
-                                    <i />
-                                    <i />
-                                </span>
                                 <div className="docs-tabs" role="tablist" aria-label="API v2 code examples">
                                     {LANGUAGES.map((lang) => (
                                         <button

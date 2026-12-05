@@ -1,0 +1,109 @@
+/* Shared type and interaction foundations. Fonts ship with the app. */
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Remove the legacy cyber-grid and aurora behind the page surfaces. */
+body::before,
+body::after {
+  content: none;
+}
+
+:where(.ve, .vd, .docs) {
+  font-size: 16px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+:where(.ve, .vd, .docs) :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:where(.ve, .vd, .docs) :where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:where(.ve, .vd, .docs) :where(p) {
+  text-wrap: pretty;
+}
+
+:where(.ve, .vd, .docs) :where(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid #8fb5ff;
+  outline-offset: 4px;
+}
+
+html[data-theme='light'] :where(.ve, .vd, .docs) :where(a, button, input, textarea, select):focus-visible {
+  outline-color: #2f68e8;
+}
+
+:where(.ve, .vd, .docs) :where(button, a) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:where(.ve, .vd, .docs) :where(code, pre) {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+:where(.ve, .vd, .docs) :where(pre) {
+  text-align: left;
+  tab-size: 2;
+}
+
+/* A visible entry point without adding permanent navigation chrome. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #8fb5ff;
+  color: #08090b;
+  font: 500 14px var(--font-sans);
+  transform: translateY(-160%);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within {
+    scroll-behavior: auto;
+  }
+
+  .ve *, .ve *::before, .ve *::after,
+  .vd *, .vd *::before, .vd *::after,
+  .docs *, .docs *::before, .docs *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

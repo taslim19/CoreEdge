@@ -1,4 +1,5 @@
 import './globals.css';
+import './polish.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -17,6 +18,9 @@ export default function RootLayout({
 }) {
     return (
         <html lang="en">
+            <head>
+                <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+            </head>
             <body>
                 <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
                 <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" />

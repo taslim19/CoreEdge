@@ -447,7 +447,7 @@ export default function Dashboard() {
         return (
             <div className="vd">
                 <TopBar theme={theme} onToggleTheme={toggleTheme} loading />
-                <main className="vd-main" aria-busy="true">
+                <main id="main-content" tabIndex={-1} className="vd-main" aria-busy="true">
                     <div className="vd-shell">
                         <span className="vd-sr-only">Loading...</span>
                         <div className="vd-skel vd-skel--eyebrow" />
@@ -505,7 +505,7 @@ export default function Dashboard() {
                 onSignOut={handleLogout}
             />
 
-            <main className="vd-main">
+            <main id="main-content" tabIndex={-1} className="vd-main">
                 <div className="vd-shell">
                     <section className="vd-pagehead">
                         <div className="vd-identity">
@@ -516,14 +516,12 @@ export default function Dashboard() {
                                 ) : (
                                     <span>{(displayName || 'A').charAt(0).toUpperCase()}</span>
                                 )}
-                                <i className="vd-presence" aria-hidden="true" />
                             </div>
                             <div>
                                 <span className="vd-eyebrow">
-                                    <span className="vd-dot" aria-hidden="true" />
                                     Console
                                 </span>
-                                <h1>{displayName}</h1>
+                                <h1>Dashboard</h1>
                                 <p>
                                     <span className="vd-account-email">{displayEmail}</span>
                                     <span className="vd-role">{isTelegram ? 'Telegram' : user.role || 'User'}</span>
@@ -534,11 +532,11 @@ export default function Dashboard() {
                         <dl className="vd-stats">
                             <div className="vd-stat">
                                 <dt>API keys</dt>
-                                <dd>{String(apiKeys.length).padStart(2, '0')}</dd>
+                                <dd>{apiKeys.length}</dd>
                             </div>
                             <div className="vd-stat">
                                 <dt>Webhooks</dt>
-                                <dd>{String(webhooks.length).padStart(2, '0')}</dd>
+                                <dd>{webhooks.length}</dd>
                             </div>
                             <div className="vd-stat">
                                 <dt>Member since</dt>
@@ -559,8 +557,8 @@ export default function Dashboard() {
                                 onClick={() => setActiveTab('keys')}
                             >
                                 <Key size={14} aria-hidden="true" />
-                                <span>API Keys</span>
-                                <span className="vd-tab-count">{String(apiKeys.length).padStart(2, '0')}</span>
+                                <span>API keys</span>
+                                <span className="vd-tab-count">{apiKeys.length}</span>
                             </button>
                             <button
                                 type="button"
@@ -573,7 +571,7 @@ export default function Dashboard() {
                             >
                                 <WebhookIcon size={14} aria-hidden="true" />
                                 <span>Webhooks</span>
-                                <span className="vd-tab-count">{String(webhooks.length).padStart(2, '0')}</span>
+                                <span className="vd-tab-count">{webhooks.length}</span>
                             </button>
                             <button
                                 type="button"
@@ -597,16 +595,16 @@ export default function Dashboard() {
                             id={`vd-panel-${activeTab}`}
                             role="tabpanel"
                             aria-labelledby={`vd-tab-${activeTab}`}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -6 }}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
                             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                         >
                             {activeTab === 'keys' && (
                                 <section className="vd-sec">
                                     <div className="vd-sec-head">
                                         <div>
-                                            <h2>API Keys</h2>
+                                            <h2>API keys</h2>
                                             <p>Manage your security credentials.</p>
                                         </div>
                                         <button
@@ -615,7 +613,7 @@ export default function Dashboard() {
                                             onClick={() => setShowCreateKey(true)}
                                         >
                                             <Plus size={15} aria-hidden="true" />
-                                            Create New Key
+                                            Create API key
                                         </button>
                                     </div>
 
@@ -623,14 +621,15 @@ export default function Dashboard() {
                                         {newKeyValue && (
                                             <motion.div
                                                 className="vd-reveal"
-                                                initial={{ opacity: 0, y: -6 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, y: -6 }}
+                                                initial={{ opacity: 0 }}
+                                                animate={{ opacity: 1 }}
+                                                exit={{ opacity: 0 }}
+                                                transition={{ duration: 0.18 }}
                                             >
                                                 <div className="vd-reveal-head">
                                                     <div>
-                                                        <h3>New API Key Created</h3>
-                                                        <p>Save this key now. You won&apos;t be able to see it again!</p>
+                                                        <h3>API key created</h3>
+                                                        <p>Save this key now. You won&apos;t be able to see it again.</p>
                                                     </div>
                                                     <button
                                                         type="button"
@@ -663,7 +662,7 @@ export default function Dashboard() {
                                     {showCreateKey && (
                                         <div className="vd-formcard">
                                             <div className="vd-formcard-head">
-                                                <h3>Create API Key</h3>
+                                                <h3>Create API key</h3>
                                                 <p>Name the key so you can recognize it later.</p>
                                             </div>
                                             <div className="vd-formgrid">
@@ -719,7 +718,7 @@ export default function Dashboard() {
                                                 onClick={() => setShowCreateKey(true)}
                                             >
                                                 <Plus size={14} aria-hidden="true" />
-                                                Create New Key
+                                                Create API key
                                             </button>
                                         </div>
                                     ) : (
@@ -803,7 +802,7 @@ export default function Dashboard() {
                                             onClick={() => setShowCreateWebhook(true)}
                                         >
                                             <Plus size={15} aria-hidden="true" />
-                                            Create Webhook
+                                            Create webhook
                                         </button>
                                     </div>
 
@@ -887,7 +886,7 @@ export default function Dashboard() {
                                                 onClick={() => setShowCreateWebhook(true)}
                                             >
                                                 <Plus size={14} aria-hidden="true" />
-                                                Create Webhook
+                                                Create webhook
                                             </button>
                                         </div>
                                     ) : (
@@ -962,17 +961,17 @@ export default function Dashboard() {
                                         </div>
                                     </div>
 
-                                    <div className="vd-panel">
+                                    <dl className="vd-panel">
                                         <div className="vd-def">
-                                            <span className="vd-def-label">Account email</span>
-                                            <div className="vd-def-value">
+                                            <dt className="vd-def-label">Account email</dt>
+                                            <dd className="vd-def-value">
                                                 <User size={15} aria-hidden="true" />
                                                 <span className="vd-break">{user.email}</span>
-                                            </div>
+                                            </dd>
                                         </div>
                                         <div className="vd-def">
-                                            <span className="vd-def-label">Account ID</span>
-                                            <div className="vd-def-value vd-def-value--mono">
+                                            <dt className="vd-def-label">Account ID</dt>
+                                            <dd className="vd-def-value vd-def-value--mono">
                                                 <span className="vd-break">{user.id}</span>
                                                 <button
                                                     type="button"
@@ -987,27 +986,27 @@ export default function Dashboard() {
                                                         <Copy size={14} aria-hidden="true" />
                                                     )}
                                                 </button>
-                                            </div>
+                                            </dd>
                                         </div>
                                         <div className="vd-def">
-                                            <span className="vd-def-label">Member since</span>
-                                            <div className="vd-def-value">
+                                            <dt className="vd-def-label">Member since</dt>
+                                            <dd className="vd-def-value">
                                                 {new Date(user.created_at).toLocaleDateString(undefined, {
                                                     year: 'numeric',
                                                     month: 'long',
                                                     day: 'numeric'
                                                 })}
-                                            </div>
+                                            </dd>
                                         </div>
                                         {user.last_login ? (
                                             <div className="vd-def">
-                                                <span className="vd-def-label">Previous session</span>
-                                                <div className="vd-def-value">
+                                                <dt className="vd-def-label">Previous session</dt>
+                                                <dd className="vd-def-value">
                                                     {new Date(user.last_login).toLocaleString()}
-                                                </div>
+                                                </dd>
                                             </div>
                                         ) : null}
-                                    </div>
+                                    </dl>
 
                                     <div className="vd-session">
                                         <div>
@@ -1026,10 +1025,6 @@ export default function Dashboard() {
 
                     <footer className="vd-footer">
                         <div className="vd-footer-left">
-                            <span className="vd-footer-brand">
-                                <Zap size={11} fill="currentColor" aria-hidden="true" />
-                                VoltEdge
-                            </span>
                             <span>© 2026 VoltEdge</span>
                         </div>
                         <nav className="vd-footer-links" aria-label="Footer">
@@ -1051,9 +1046,9 @@ export default function Dashboard() {
                             key={`${notice.kind}-${notice.message}`}
                             className={`vd-toast vd-toast--${notice.kind}`}
                             role="status"
-                            initial={{ opacity: 0, y: 12 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 8 }}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
                             transition={{ duration: 0.18 }}
                         >
                             <span className="vd-toast-dot" aria-hidden="true" />
@@ -1175,10 +1170,9 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     };
 
     return (
-        <main className="vd-auth-main">
+        <main id="main-content" tabIndex={-1} className="vd-auth-main">
             <div className="vd-auth-card">
                 <span className="vd-eyebrow">
-                    <span className="vd-dot" aria-hidden="true" />
                     Console access
                 </span>
                 <h1>{isLogin ? 'Login' : 'Sign Up'}</h1>
@@ -1265,6 +1259,7 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18 }}
                     >
                         <div className="vd-toast" role="status">
                             <span className="vd-toast-dot" aria-hidden="true" />

@@ -4,10 +4,10 @@ import React, { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import './home.css';
 import {
-    Upload, Copy, Check, Zap, Shield, Globe,
+    Upload, Copy, Check, Zap, Globe,
     QrCode, Code2, ArrowRight, ExternalLink,
     Image as ImageIcon, Sun, Moon, MessageSquare,
-    LayoutDashboard, Link2, Infinity as InfinityIcon,
+    LayoutDashboard, Link2,
     FileUp, Database, Share2, Github, ArrowUpRight,
     History
 } from 'lucide-react';
@@ -329,29 +329,25 @@ export default function Home() {
                 </div>
             </header>
 
-            <main>
+            <main id="main-content" tabIndex={-1}>
                 {/* ---------------- HERO ---------------- */}
                 <section className="ve-hero">
                     <div className="ve-shell">
                         <div className="ve-hero-grid">
                             <motion.div
                                 className="ve-hero-copy"
-                                initial={{ opacity: 0, y: 14 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.5, ease: [0.2, 0.65, 0.3, 0.9] }}
+                                initial={{ opacity: 0.85 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.3 }}
                             >
-                                <div className="ve-eyebrow">
-                                    <span className="ve-dot" />
-                                    v2 API is live
-                                </div>
                                 <h1>
-                                    Media hosting,<br />
-                                    <span className="ve-grad">at the edge.</span>
+                                    Upload media.<br />
+                                    Share a direct link.
                                 </h1>
                                 <p className="ve-hero-sub">
-                                    Drop an image or video, get a global link in under a second.
-                                    Storage runs on Telegram, metadata on Redis, delivery on a
-                                    single <strong>302 redirect</strong>. No buckets, no egress bill.
+                                    Turn an image or video into a link you can share.
+                                    Choose a custom name, copy the URL, or share a QR code.
+                                    Start here, without an account.
                                 </p>
 
                                 <div className="ve-cta-row">
@@ -374,9 +370,9 @@ export default function Home() {
 
                             <motion.div
                                 className="ve-hero-visual"
-                                initial={{ opacity: 0, y: 22 }}
+                                initial={{ opacity: 0.85, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.55, delay: 0.12, ease: [0.2, 0.65, 0.3, 0.9] }}
+                                transition={{ duration: 0.4, ease: [0.2, 0.65, 0.3, 0.9] }}
                             >
                                 <div className="ve-upload" id="upload">
                                     <div className="ve-upload-head">
@@ -386,7 +382,7 @@ export default function Home() {
                                         </span>
                                         <span className="ve-upload-state">
                                             <span className={uploading ? 've-dot ve-dot--amber' : 've-dot'} />
-                                            {uploading ? 'in flight' : 'ready'}
+                                            {uploading ? 'Uploading' : 'Ready'}
                                         </span>
                                     </div>
 
@@ -447,9 +443,9 @@ export default function Home() {
                                                 </>
                                             ) : (
                                                 <>
-                                                    <div className="ve-drop-icon">
+                                                    <motion.div className="ve-drop-icon" whileHover={{ y: -2 }} transition={{ duration: 0.18 }}>
                                                         <FileUp size={20} />
-                                                    </div>
+                                                    </motion.div>
                                                     <div className="ve-drop-title">Drop your media here</div>
                                                     <div className="ve-drop-sub">or click to browse your files</div>
                                                     <div className="ve-drop-formats">
@@ -465,8 +461,8 @@ export default function Home() {
                                     </div>
 
                                     <div className="ve-upload-foot">
-                                        <span>302 edge delivery</span>
-                                        <span>no egress fees</span>
+                                        <span>Images and video</span>
+                                        <span>Up to 2 GB per file</span>
                                     </div>
 
                                     <AnimatePresence>
@@ -606,25 +602,25 @@ export default function Home() {
                     </div>
                 </section>
 
-                {/* ---------------- METRICS ---------------- */}
+                {/* ---------------- UPLOAD OPTIONS ---------------- */}
                 <div className="ve-metrics">
                     <div className="ve-shell">
                         <div className="ve-metrics-grid">
                             <div className="ve-metric">
-                                <div className="ve-metric-value">302 <small>redirect</small></div>
-                                <div className="ve-metric-label">Bytes never touch the origin</div>
+                                <div className="ve-metric-value">Direct links</div>
+                                <div className="ve-metric-label">Copy a URL after upload</div>
                             </div>
                             <div className="ve-metric">
-                                <div className="ve-metric-value">∞ <small>storage</small></div>
-                                <div className="ve-metric-label">Backed by a Telegram channel</div>
+                                <div className="ve-metric-value">Custom names</div>
+                                <div className="ve-metric-label">Choose your own link slug</div>
                             </div>
                             <div className="ve-metric">
-                                <div className="ve-metric-value">2 GB <small>max</small></div>
+                                <div className="ve-metric-value">Up to 2 GB</div>
                                 <div className="ve-metric-label">Direct-to-storage uploads</div>
                             </div>
                             <div className="ve-metric">
-                                <div className="ve-metric-value">v2 <small>api</small></div>
-                                <div className="ve-metric-label">Keys, rate limits, webhooks</div>
+                                <div className="ve-metric-value">Browser or API</div>
+                                <div className="ve-metric-label">Upload your way</div>
                             </div>
                         </div>
                     </div>
@@ -648,24 +644,22 @@ export default function Home() {
                     <div className="ve-shell">
                         <div className="ve-section-head">
                             <div>
-                                <span className="ve-eyebrow">Why it&apos;s fast</span>
-                                <h2>Infrastructure you never have to think about.</h2>
+                                <h2>From file to shareable link.</h2>
                             </div>
                             <p>
-                                No origin servers, no object storage bill, no purge queue.
-                                Just a thin edge layer in front of infrastructure that already exists.
+                                Upload in the browser or connect your application.
+                                Keep the same simple sharing workflow either way.
                             </p>
                         </div>
 
                         <div className="ve-bento">
                             <div className="ve-card ve-card--a">
-                                <span className="ve-badge-302">HTTP 302</span>
                                 <div className="ve-card-icon"><Zap size={16} /></div>
                                 <h3>Delivery without the detour</h3>
                                 <p>
                                     Every request is answered with a 302 straight to the file.
-                                    Your bytes skip our servers entirely, so latency stays flat
-                                    no matter how much traffic arrives.
+                                    The link resolves to the stored media rather than loading
+                                    an extra download page.
                                 </p>
                                 <div className="ve-card-visual">
                                     <div className="ve-path">
@@ -681,17 +675,16 @@ export default function Home() {
                             </div>
 
                             <div className="ve-card ve-card--b">
-                                <div className="ve-card-icon"><InfinityIcon size={16} /></div>
-                                <h3>Storage that never fills up</h3>
+                                <div className="ve-card-icon"><Database size={16} /></div>
+                                <h3>Room for larger files</h3>
                                 <p>
-                                    Objects live in a Telegram channel you control. No buckets to
-                                    provision, no capacity planning, no invoice at the end of the month.
+                                    Upload images and videos up to 2 GB. Larger files go directly
+                                    to storage, with progress shown as they transfer.
                                 </p>
                                 <div className="ve-card-visual">
-                                    <div className="ve-infinity">∞</div>
                                     <div className="ve-card-foot">
-                                        <span>0 GB provisioned</span>
-                                        <b>free at scale</b>
+                                        <span>Per-file limit</span>
+                                        <b>2 GB</b>
                                     </div>
                                 </div>
                             </div>
@@ -703,7 +696,7 @@ export default function Home() {
                                 <div className="ve-mini-code">
                                     <span className="c"># authenticated upload</span>{'\n'}
                                     <span className="k">POST</span> /api/v2/upload{'\n'}
-                                    <span className="k">X-API-Key:</span> <span className="s">ve_live_•••</span>
+                                    <span className="k">X-API-Key</span>: <span className="s">YOUR_API_KEY</span>
                                 </div>
                                 <div className="ve-card-foot">
                                     <span>REST · JSON</span>
@@ -764,12 +757,11 @@ export default function Home() {
                     <div className="ve-shell">
                         <div className="ve-section-head">
                             <div>
-                                <span className="ve-eyebrow">Under the hood</span>
                                 <h2>Three steps. One redirect.</h2>
                             </div>
                             <p>
-                                The whole pipeline is stateless. Any request can be served from
-                                any region without touching a database you have to operate.
+                                Upload a file, let VoltEdge prepare the link, then share it
+                                wherever your media needs to go.
                             </p>
                         </div>
 
@@ -779,16 +771,16 @@ export default function Home() {
                                 <h3>Drop the file</h3>
                                 <p>
                                     Drag it into the card above, send it to the bot, or
-                                    <code>POST</code> it to the API. Files under 10 MB go through the
+                                    {' '}<code>POST</code> it to the API. Files up to 10 MB go through the
                                     server; anything bigger uploads straight to storage.
                                 </p>
                             </div>
                             <div className="ve-step">
                                 <div className="ve-step-num">02</div>
-                                <h3>We pin the object</h3>
+                                <h3>Prepare the link</h3>
                                 <p>
-                                    The bot forwards your media to the storage channel and writes
-                                    the metadata — size, type, slug, timestamp — to Upstash Redis.
+                                    VoltEdge stores the media and its metadata, then returns
+                                    a shareable URL with your custom name or a generated ID.
                                 </p>
                             </div>
                             <div className="ve-step">
@@ -808,7 +800,6 @@ export default function Home() {
                     <div className="ve-shell">
                         <div className="ve-api-grid">
                             <div className="ve-api-copy">
-                                <span className="ve-eyebrow">Developer API</span>
                                 <h2>One endpoint. Every upload.</h2>
                                 <p>
                                     Anonymous calls work out of the box. Add an API key when you
@@ -828,15 +819,13 @@ export default function Home() {
 
                             <div className="ve-code-window">
                                 <div className="ve-code-head">
-                                    <div className="ve-code-dots">
-                                        <i /><i /><i />
-                                    </div>
                                     <div className="ve-code-tabs">
                                         {(['curl', 'node', 'response'] as ApiTab[]).map((tab) => (
                                             <button
                                                 key={tab}
                                                 className={apiTab === tab ? 'is-active' : ''}
                                                 onClick={() => setApiTab(tab)}
+                                                aria-pressed={apiTab === tab}
                                             >
                                                 {tab === 'curl' ? 'cURL' : tab === 'node' ? 'Node' : '200 OK'}
                                             </button>
@@ -856,14 +845,10 @@ export default function Home() {
                 {/* ---------------- CTA ---------------- */}
                 <div className="ve-shell">
                     <section className="ve-cta">
-                        <span className="ve-eyebrow">
-                            <span className="ve-dot" />
-                            No signup required
-                        </span>
-                        <h2>Your next upload belongs at the edge.</h2>
+                        <h2>Have a file ready?</h2>
                         <p>
-                            The card at the top works right now, without an account. Add a key
-                            when you want limits, webhooks and history.
+                            Upload an image or video without signing up.
+                            Use the dashboard to manage API keys and webhooks.
                         </p>
                         <div className="ve-cta-row">
                             <a href="#upload" className="ve-btn ve-btn--primary ve-btn--lg">
@@ -891,8 +876,8 @@ export default function Home() {
                                     <span><b>Volt</b><i>Edge</i></span>
                                 </Link>
                                 <p>
-                                    Edge media hosting on infrastructure that already exists.
-                                    Upload fast, pay nothing, share anywhere.
+                                    Media hosting for images and video.
+                                    Upload a file, choose a link, and share it.
                                 </p>
                             </div>
 
