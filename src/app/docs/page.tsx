@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { handleTabKeyDown } from '@/lib/tab-navigation';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -191,7 +192,7 @@ function CodeBlock({
                     {isCopied ? 'Copied' : 'Copy'}
                 </button>
             </div>
-            <pre>
+            <pre tabIndex={0} role="region" aria-label={`${label} code example`}>
                 <code>{code}</code>
             </pre>
         </div>
@@ -231,6 +232,16 @@ function Endpoint({
 
 export default function Docs() {
     const [copied, setCopied] = useState<string | null>(null);
+    const [copyStatus, setCopyStatus] = useState('');
+    const copyFailed = copyStatus.startsWith('Copy unavailable.');
+    const copyTrigger = useRef<HTMLElement | null>(null);
+    const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const v1TabsId = useId();
+    const v2TabsId = useId();
+
+    useEffect(() => () => {
+        if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    }, []);
     const [baseUrl, setBaseUrl] = useState('');
     const [activeLang, setActiveLang] = useState<Language>('bash');
     const [activeSection, setActiveSection] = useState('getting-started');
@@ -275,9 +286,19 @@ export default function Docs() {
     };
 
     const copyCode = useCallback<CopyHandler>((text, id) => {
+        if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+        setCopied(null);
+        setCopyStatus('');
+        copyTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const done = () => {
             setCopied(id);
-            window.setTimeout(() => setCopied(null), 2000);
+            setCopyStatus('Code copied to clipboard.');
+            if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+            copyTimer.current = setTimeout(() => {
+                setCopied(null);
+                setCopyStatus('');
+                copyTimer.current = null;
+            }, 2000);
         };
 
         const fallbackCopy = () => {
@@ -287,13 +308,22 @@ export default function Docs() {
             textArea.style.position = 'fixed';
             textArea.style.top = '-9999px';
             document.body.appendChild(textArea);
-            textArea.select();
+            const previousFocus = document.activeElement;
+            let succeeded = false;
             try {
-                document.execCommand('copy');
+                textArea.select();
+                succeeded = document.execCommand('copy');
             } catch {
-                /* Clipboard access is unavailable; nothing else to try. */
+                /* Report unavailable clipboard access without claiming success. */
+            } finally {
+                document.body.removeChild(textArea);
+                if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
             }
-            document.body.removeChild(textArea);
+            if (succeeded) done();
+            else {
+                setCopied(null);
+                setCopyStatus('Copy unavailable. Select the code and copy it manually.');
+            }
         };
 
         if (navigator.clipboard?.writeText) {
@@ -302,13 +332,11 @@ export default function Docs() {
                 .then(done)
                 .catch(() => {
                     fallbackCopy();
-                    done();
                 });
             return;
         }
 
         fallbackCopy();
-        done();
     }, []);
 
     const base = baseUrl || 'http://localhost:3000';
@@ -429,6 +457,13 @@ func main() {
 
     return (
         <div className="docs">
+            <div className={copyFailed ? 'docs-copy-feedback' : 'docs-sr-only'}>
+                <p role="status" aria-atomic="true">{copyStatus}</p>
+                {copyFailed && <button type="button" onClick={() => {
+                    setCopyStatus('');
+                    if (copyTrigger.current?.isConnected) copyTrigger.current.focus({ preventScroll: true });
+                }}>Dismiss</button>}
+            </div>
             <header className="docs-topbar">
                 <div className="docs-topbar-inner">
                     <Link href="/" className="docs-brand">
@@ -493,7 +528,7 @@ func main() {
 
                 <main className="docs-main" id="main-content" tabIndex={-1}>
                     <details className="docs-mobile-index">
-                        <summary>API reference index <span>Sections and endpoints</span></summary>
+                        <summary>Browse API reference <span>Sections and endpoints</span></summary>
                         <nav aria-label="Mobile documentation index">
                             {NAV_GROUPS.map((group) => (
                                 <div key={group.id}>
@@ -603,7 +638,7 @@ func main() {
                             for higher rate limits and advanced features.
                         </p>
 
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Authentication methods">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -636,7 +671,7 @@ func main() {
                             <code className="docs-code-inline">auth_token</code> cookie valid for 7 days.
                         </p>
 
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Authentication endpoints">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -681,7 +716,7 @@ func main() {
                             To ensure peak performance for all VoltEdge users, we implement a fair-use rate limiting
                             policy. Limits are applied per IP address unless a credential is supplied.
                         </p>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Rate limits">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -782,7 +817,7 @@ func main() {
                         />
 
                         <h4 className="docs-h4">Request body</h4>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Upload v1 request body">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -812,12 +847,15 @@ func main() {
 
                         <div className="docs-code">
                             <div className="docs-code-head">
-                                <div className="docs-tabs" role="tablist" aria-label="Code examples">
+                                <div className="docs-tabs" role="tablist" aria-label="Code examples" onKeyDown={handleTabKeyDown}>
                                     {LANGUAGES.map((lang) => (
                                         <button
                                             key={lang}
                                             type="button"
                                             role="tab"
+                                            id={`${v1TabsId}-tab-${lang}`}
+                                            aria-controls={`${v1TabsId}-panel-${lang}`}
+                                            tabIndex={activeLang === lang ? 0 : -1}
                                             aria-selected={activeLang === lang}
                                             className={activeLang === lang ? 'is-active' : undefined}
                                             onClick={() => setActiveLang(lang)}
@@ -840,9 +878,18 @@ func main() {
                                     {copied === 'v1-upload-snippet' ? 'Copied' : 'Copy'}
                                 </button>
                             </div>
-                            <pre>
-                                <code>{activeSnippet}</code>
-                            </pre>
+                            {LANGUAGES.map((lang) => (
+                                <pre
+                                    key={lang}
+                                    id={`${v1TabsId}-panel-${lang}`}
+                                    role="tabpanel"
+                                    aria-labelledby={`${v1TabsId}-tab-${lang}`}
+                                    tabIndex={0}
+                                    hidden={activeLang !== lang}
+                                >
+                                    <code>{snippets[lang]}</code>
+                                </pre>
+                            ))}
                         </div>
 
                         <h4 className="docs-h4">Response example</h4>
@@ -871,7 +918,7 @@ func main() {
                         />
 
                         <h4 className="docs-h4">Request body</h4>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Initialize v1 upload request body">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -958,7 +1005,7 @@ func main() {
                         />
 
                         <h4 className="docs-h4">Request body</h4>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Complete v1 upload request body">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -1092,7 +1139,7 @@ func main() {
                         />
 
                         <h4 className="docs-h4">Request body</h4>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Upload v2 request body">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -1122,12 +1169,15 @@ func main() {
 
                         <div className="docs-code">
                             <div className="docs-code-head">
-                                <div className="docs-tabs" role="tablist" aria-label="API v2 code examples">
+                                <div className="docs-tabs" role="tablist" aria-label="API v2 code examples" onKeyDown={handleTabKeyDown}>
                                     {LANGUAGES.map((lang) => (
                                         <button
                                             key={lang}
                                             type="button"
                                             role="tab"
+                                            id={`${v2TabsId}-tab-${lang}`}
+                                            aria-controls={`${v2TabsId}-panel-${lang}`}
+                                            tabIndex={activeLang === lang ? 0 : -1}
                                             aria-selected={activeLang === lang}
                                             className={activeLang === lang ? 'is-active' : undefined}
                                             onClick={() => setActiveLang(lang)}
@@ -1150,9 +1200,18 @@ func main() {
                                     {copied === 'v2-upload-snippet' ? 'Copied' : 'Copy'}
                                 </button>
                             </div>
-                            <pre>
-                                <code>{activeV2Snippet}</code>
-                            </pre>
+                            {LANGUAGES.map((lang) => (
+                                <pre
+                                    key={lang}
+                                    id={`${v2TabsId}-panel-${lang}`}
+                                    role="tabpanel"
+                                    aria-labelledby={`${v2TabsId}-tab-${lang}`}
+                                    tabIndex={0}
+                                    hidden={activeLang !== lang}
+                                >
+                                    <code>{v2Snippets[lang]}</code>
+                                </pre>
+                            ))}
                         </div>
 
                         <CodeBlock
@@ -1175,7 +1234,7 @@ func main() {
                         />
 
                         <h4 className="docs-h4">Request body</h4>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Initialize v2 upload request body">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -1381,7 +1440,7 @@ func main() {
                             desc="Register an HTTPS endpoint for upload or delete events."
                             tags={['JWT required', 'events: upload, delete']}
                         />
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Webhook request body">
                             <table className="docs-table">
                                 <thead>
                                     <tr>
@@ -1566,7 +1625,7 @@ func main() {
                             Status codes
                             <Anchor id="error-codes" label="Status codes" />
                         </h3>
-                        <div className="docs-table-wrap">
+                        <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="HTTP status codes">
                             <table className="docs-table">
                                 <thead>
                                     <tr>

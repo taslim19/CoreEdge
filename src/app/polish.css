@@ -26,6 +26,7 @@
   --taste-line: #35383b;
   --taste-accent: #8fb5ff;
   --taste-on-accent: #101828;
+  --taste-danger: #ffb5ad;
   --taste-radius: 8px;
   --taste-control-radius: 6px;
   --taste-wrap: 1200px;
@@ -42,6 +43,7 @@ html[data-theme='light'] {
   --taste-line: #d9dcda;
   --taste-accent: #2f68e8;
   --taste-on-accent: #ffffff;
+  --taste-danger: #a42e24;
   color-scheme: light;
 }
 
@@ -132,5 +134,40 @@ html[data-theme='light'] :where(.ve, .vd, .docs) :where(a, button, input, textar
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+
+/* Page CSS must never accidentally override the native hidden state. */
+:where(.ve, .vd, .docs) [hidden] {
+  display: none !important;
+}
+
+:where(.ve, .vd, .docs) :where([role='tabpanel'], [role='region']):focus-visible {
+  outline: 2px solid var(--taste-accent);
+  outline-offset: -3px;
+}
+
+/* Existing clipboard fallback is temporary, offscreen and focus-restoring. */
+.ve-copy-fallback {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: -9999px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  font-size: 16px;
+}
+
+@media (forced-colors: active) {
+  :where(.ve, .vd, .docs) :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline-color: Highlight !important;
+  }
+
+  :where(.ve, .vd, .docs) [role='tab'][aria-selected='true'] {
+    color: Highlight;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
   }
 }

@@ -8,6 +8,7 @@ import {
     Settings, Webhook as WebhookIcon, X, AlertCircle, Sun, Moon, Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { handleTabKeyDown } from '@/lib/tab-navigation';
 import './dashboard.css';
 
 declare global {
@@ -201,6 +202,15 @@ export default function Dashboard() {
     const [theme, setTheme] = useState<Theme>('dark');
     const [notice, setNotice] = useState<Notice | null>(null);
     const [testingId, setTestingId] = useState<string | null>(null);
+    const [tabOrientation, setTabOrientation] = useState<'vertical' | 'horizontal'>('vertical');
+
+    useEffect(() => {
+        const query = window.matchMedia('(max-width: 760px)');
+        const updateOrientation = () => setTabOrientation(query.matches ? 'horizontal' : 'vertical');
+        updateOrientation();
+        query.addEventListener('change', updateOrientation);
+        return () => query.removeEventListener('change', updateOrientation);
+    }, []);
 
     useEffect(() => {
         const savedTheme = localStorage.getItem('voltedge_theme') as Theme | null;
@@ -544,12 +554,13 @@ export default function Dashboard() {
 
                     <div className="vd-workspace">
                     <div className="vd-toolbar">
-                        <div className="vd-tabs" role="tablist" aria-label="Dashboard sections">
+                        <div className="vd-tabs" role="tablist" aria-label="Dashboard sections" aria-orientation={tabOrientation} onKeyDown={handleTabKeyDown}>
                             <button
                                 type="button"
                                 role="tab"
                                 id="vd-tab-keys"
                                 aria-selected={activeTab === 'keys'}
+                                tabIndex={activeTab === 'keys' ? 0 : -1}
                                 aria-controls="vd-panel-keys"
                                 className={`vd-tab ${activeTab === 'keys' ? 'is-active' : ''}`}
                                 onClick={() => setActiveTab('keys')}
@@ -563,6 +574,7 @@ export default function Dashboard() {
                                 role="tab"
                                 id="vd-tab-webhooks"
                                 aria-selected={activeTab === 'webhooks'}
+                                tabIndex={activeTab === 'webhooks' ? 0 : -1}
                                 aria-controls="vd-panel-webhooks"
                                 className={`vd-tab ${activeTab === 'webhooks' ? 'is-active' : ''}`}
                                 onClick={() => setActiveTab('webhooks')}
@@ -576,6 +588,7 @@ export default function Dashboard() {
                                 role="tab"
                                 id="vd-tab-settings"
                                 aria-selected={activeTab === 'settings'}
+                                tabIndex={activeTab === 'settings' ? 0 : -1}
                                 aria-controls="vd-panel-settings"
                                 className={`vd-tab ${activeTab === 'settings' ? 'is-active' : ''}`}
                                 onClick={() => setActiveTab('settings')}
@@ -587,18 +600,17 @@ export default function Dashboard() {
                         <span className="vd-toolbar-note">Scoped to your account</span>
                     </div>
 
-                    <AnimatePresence mode="wait" initial={false}>
-                        <motion.div
-                            key={activeTab}
-                            id={`vd-panel-${activeTab}`}
+                    {(['keys', 'webhooks', 'settings'] as const).map((panelTab) => (
+                        <div
+                            key={panelTab}
+                            id={`vd-panel-${panelTab}`}
                             className="vd-workspace-panel"
                             role="tabpanel"
-                            aria-labelledby={`vd-tab-${activeTab}`}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            aria-labelledby={`vd-tab-${panelTab}`}
+                            tabIndex={0}
+                            hidden={activeTab !== panelTab}
                         >
+                            {activeTab === panelTab && <>
                             {activeTab === 'keys' && (
                                 <section className="vd-sec">
                                     <div className="vd-sec-head">
@@ -659,7 +671,7 @@ export default function Dashboard() {
                                     </AnimatePresence>
 
                                     {showCreateKey && (
-                                        <div className="vd-formcard">
+                                        <form className="vd-formcard" aria-label="Create API key" onSubmit={(event) => { event.preventDefault(); void createApiKey(); }}>
                                             <div className="vd-formcard-head">
                                                 <h3>Create API key</h3>
                                                 <p>Name the key so you can recognize it later.</p>
@@ -669,27 +681,36 @@ export default function Dashboard() {
                                                     <span>Key name</span>
                                                     <input
                                                         type="text"
+                                                        required
+                                                        name="keyName"
+                                                        aria-describedby="vd-key-name-help"
                                                         placeholder="Key name (e.g., Production, Development)"
                                                         value={newKeyName}
                                                         onChange={(e) => setNewKeyName(e.target.value)}
                                                     />
+                                                    <small id="vd-key-name-help" className="vd-field-help">Use an app or environment name, such as Production.</small>
                                                 </label>
                                                 <label className="vd-input">
                                                     <span>Rate limit</span>
                                                     <input
                                                         type="number"
+                                                        required
+                                                        name="rateLimit"
+                                                        aria-describedby="vd-key-rate-help"
                                                         placeholder="Rate limit (default: 100)"
                                                         value={newKeyRateLimit}
                                                         onChange={(e) => setNewKeyRateLimit(parseInt(e.target.value) || 100)}
                                                         min={1}
+                                                        step={1}
                                                     />
+                                                    <small id="vd-key-rate-help" className="vd-field-help">Requests per minute. Minimum 1; default 100.</small>
                                                 </label>
                                             </div>
                                             <div className="vd-form-actions">
                                                 <button
-                                                    type="button"
+                                                    type="submit"
                                                     className="vd-btn vd-btn--primary"
-                                                    onClick={createApiKey}
+                                                    disabled={!newKeyName.trim()}
                                                 >
                                                     Create API key
                                                 </button>
@@ -701,7 +722,7 @@ export default function Dashboard() {
                                                     Cancel
                                                 </button>
                                             </div>
-                                        </div>
+                                        </form>
                                     )}
 
                                     {apiKeys.length === 0 ? (
@@ -806,7 +827,7 @@ export default function Dashboard() {
                                     </div>
 
                                     {showCreateWebhook && (
-                                        <div className="vd-formcard">
+                                        <form className="vd-formcard" aria-label="Create webhook" onSubmit={(event) => { event.preventDefault(); void createWebhook(); }}>
                                             <div className="vd-formcard-head">
                                                 <h3>New webhook</h3>
                                                 <p>Point VoltEdge at an HTTPS endpoint you control.</p>
@@ -815,13 +836,18 @@ export default function Dashboard() {
                                                 <span>Target URL</span>
                                                 <input
                                                     type="url"
+                                                    required
+                                                    name="webhookUrl"
+                                                    autoComplete="url"
+                                                    aria-describedby="vd-webhook-url-help"
                                                     placeholder="Target URL (https://example.com/webhook)"
                                                     value={newWebhookUrl}
                                                     onChange={(e) => setNewWebhookUrl(e.target.value)}
                                                 />
+                                                <small id="vd-webhook-url-help" className="vd-field-help">Use a full HTTPS URL for an endpoint you control.</small>
                                             </label>
-                                            <div className="vd-input">
-                                                <span>Events</span>
+                                            <fieldset className="vd-input vd-event-fields">
+                                                <legend>Events</legend>
                                                 <div className="vd-checks">
                                                     <label className="vd-check">
                                                         <input
@@ -852,12 +878,12 @@ export default function Dashboard() {
                                                         <span>delete</span>
                                                     </label>
                                                 </div>
-                                            </div>
+                                            </fieldset>
                                             <div className="vd-form-actions">
                                                 <button
-                                                    type="button"
+                                                    type="submit"
                                                     className="vd-btn vd-btn--primary"
-                                                    onClick={createWebhook}
+                                                    disabled={!newWebhookUrl.trim()}
                                                 >
                                                     Create webhook
                                                 </button>
@@ -869,7 +895,7 @@ export default function Dashboard() {
                                                     Cancel
                                                 </button>
                                             </div>
-                                        </div>
+                                        </form>
                                     )}
 
                                     {webhooks.length === 0 ? (
@@ -937,7 +963,7 @@ export default function Dashboard() {
                                                                 type="button"
                                                                 className="vd-mini vd-mini--danger"
                                                                 onClick={() => deleteWebhook(webhook.id)}
-                                                                aria-label="Delete webhook"
+                                                                aria-label={`Delete webhook ${webhook.url}`}
                                                                 title="Delete webhook"
                                                             >
                                                                 <Trash2 size={15} aria-hidden="true" />
@@ -1019,8 +1045,9 @@ export default function Dashboard() {
                                     </div>
                                 </section>
                             )}
-                        </motion.div>
-                    </AnimatePresence>
+                            </>}
+                        </div>
+                    ))}
 
                     <aside className="vd-guide" aria-label="Workspace guidance">
                         <span className="vd-eyebrow">{activeTab === 'keys' ? 'Credential guide' : activeTab === 'webhooks' ? 'Endpoint guide' : 'Account guide'}</span>
@@ -1064,7 +1091,8 @@ export default function Dashboard() {
                         <motion.div
                             key={`${notice.kind}-${notice.message}`}
                             className={`vd-toast vd-toast--${notice.kind}`}
-                            role="status"
+                            role={notice.kind === 'error' ? 'alert' : 'status'}
+                            aria-atomic="true"
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
@@ -1204,11 +1232,13 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                     </div>
                 )}
 
-                <form className="vd-auth-form" onSubmit={handleSubmit}>
+                <form className="vd-auth-form" onSubmit={handleSubmit} aria-busy={loading}>
                     <label className="vd-input">
                         <span>Email</span>
                         <input
                             type="email"
+                            name="email"
+                            autoComplete="email"
                             placeholder="Email"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -1219,12 +1249,16 @@ function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                         <span>Password</span>
                         <input
                             type="password"
+                            name="password"
+                            autoComplete={isLogin ? 'current-password' : 'new-password'}
+                            aria-describedby="vd-password-help"
                             placeholder="Password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             minLength={8}
                         />
+                        <small id="vd-password-help" className="vd-field-help">Use at least 8 characters.</small>
                     </label>
                     <button
                         type="submit"

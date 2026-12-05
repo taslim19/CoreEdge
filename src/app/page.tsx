@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { handleTabKeyDown } from '@/lib/tab-navigation';
 import './home.css';
 import {
     Upload, Copy, Check,
@@ -36,6 +37,13 @@ export default function Home() {
     const [theme, setTheme] = useState<'dark' | 'light'>('dark');
     const [isTelegram, setIsTelegram] = useState(false);
     const [apiTab, setApiTab] = useState<ApiTab>('curl');
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [copyError, setCopyError] = useState<string | null>(null);
+    const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => () => {
+        if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+    }, []);
 
     useEffect(() => {
         const savedHistory = localStorage.getItem('voltedge_history');
@@ -70,37 +78,52 @@ export default function Home() {
         localStorage.setItem('voltedge_history', JSON.stringify(newHistory));
     };
 
-    const copyToClipboard = useCallback((text: string) => {
-        const performCopy = () => {
+    const copyToClipboard = useCallback(async (text: string) => {
+        if (copyTimer.current !== null) clearTimeout(copyTimer.current);
+        setCopied(false);
+        setShowToast(false);
+        setCopyError(null);
+
+        try {
+            if (navigator.clipboard) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const previousFocus = document.activeElement;
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.readOnly = true;
+                textArea.className = 've-copy-fallback';
+                document.body.appendChild(textArea);
+                try {
+                    textArea.select();
+                    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+                } finally {
+                    textArea.remove();
+                    if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+                }
+            }
             setCopied(true);
             setShowToast(true);
-            setTimeout(() => {
+            copyTimer.current = setTimeout(() => {
                 setCopied(false);
                 setShowToast(false);
+                copyTimer.current = null;
             }, 2000);
-        };
-
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(text).then(performCopy);
-        } else {
-            const textArea = document.createElement('textarea');
-            textArea.value = text;
-            document.body.appendChild(textArea);
-            textArea.select();
-            document.execCommand('copy');
-            performCopy();
-            document.body.removeChild(textArea);
+        } catch {
+            setCopyError('Copy was blocked by your browser. Select the link and copy it manually.');
         }
     }, []);
 
     const uploadFile = async (file: File) => {
+        setUploadError(null);
+        setCopyError(null);
         if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
-            alert('Please upload an image or video file');
+            setUploadError('Choose an image or video file to upload.');
             return;
         }
 
         if (file.size > 2 * 1024 * 1024 * 1024) {
-            alert('File too large. Max size is 2GB.');
+            setUploadError('This file exceeds the 2 GB limit. Choose a smaller file.');
             return;
         }
 
@@ -225,7 +248,7 @@ export default function Home() {
                 });
             }
         } catch (err: any) {
-            alert(err.message || 'Upload failed');
+            setUploadError(err.message || 'Upload failed. Please try again.');
         } finally {
             setUploading(false);
             setUploadProgress(null);
@@ -360,7 +383,7 @@ export default function Home() {
                                 <div className="ve-upload" id="upload">
                                     <div className="ve-upload-head">
                                         <span className="ve-upload-title">
-                                            <Upload size={13} />
+                                            <Upload size={13} aria-hidden="true" />
                                             New upload
                                         </span>
                                         <span className="ve-upload-state" role="status" aria-live="polite">
@@ -377,9 +400,15 @@ export default function Home() {
                                             type="text"
                                             placeholder="custom-slug"
                                             value={customId}
+                                            disabled={uploading}
+                                            autoCapitalize="none"
+                                            spellCheck={false}
+                                            aria-describedby="custom-name-help"
                                             onChange={(e) => setCustomId(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
                                         />
                                     </div>
+
+                                    <p className="ve-field-help" id="custom-name-help">Letters, numbers and hyphens. Leave blank for an automatic link.</p>
 
                                     <div
                                         className={`ve-drop ${isDragging ? 'is-drag' : ''} ${uploading ? 'is-uploading' : ''}`}
@@ -387,7 +416,7 @@ export default function Home() {
                                         onDragLeave={handleDragLeave}
                                         onDrop={(e) => { if (uploading) { e.preventDefault(); return; } handleDrop(e); }}
                                         onClick={() => !uploading && document.getElementById('fileInput')?.click()}
-                                        role="button"
+                                        role={uploading ? undefined : 'button'}
                                         tabIndex={uploading ? -1 : 0}
                                         aria-disabled={uploading}
                                         aria-label={uploading ? "Uploading file" : "Choose an image or video to upload"}
@@ -404,14 +433,18 @@ export default function Home() {
                                             hidden
                                             disabled={uploading}
                                             accept="image/*,video/*"
-                                            onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
+                                            onChange={(e) => {
+                                                const file = e.currentTarget.files?.[0];
+                                                e.currentTarget.value = '';
+                                                if (file) handleUpload(file);
+                                            }}
                                         />
 
                                         <div className="ve-drop-inner">
                                             {uploading ? (
                                                 <>
-                                                    <div className="ve-ring-wrap">
-                                                        <svg width="92" height="92">
+                                                    <div className="ve-ring-wrap" role="progressbar" aria-label="File upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress ?? 0}>
+                                                        <svg width="92" height="92" aria-hidden="true">
                                                             <circle className="ve-ring-track" cx="46" cy="46" r="40" strokeWidth="3" />
                                                             <circle
                                                                 className="ve-ring-bar"
@@ -448,6 +481,9 @@ export default function Home() {
                                         </div>
                                     </div>
 
+                                    {uploadError && <p className="ve-feedback-error" role="alert">{uploadError}</p>}
+                                    {copyError && <p className="ve-feedback-error" role="alert">{copyError}</p>}
+
                                     <div className="ve-upload-foot">
                                         <span>Images and video</span>
                                         <span>Up to 2 GB per file</span>
@@ -471,7 +507,7 @@ export default function Home() {
                                                         )}
                                                     </div>
                                                     <div className="ve-result-meta">
-                                                        <span className="ve-result-kicker">
+                                                        <span className="ve-result-kicker" role="status">
                                                             <Check size={9} strokeWidth={3} />
                                                             Link ready
                                                         </span>
@@ -635,20 +671,35 @@ export default function Home() {
 
                             <div className="ve-code-window">
                                 <div className="ve-code-head">
-                                    <div className="ve-code-tabs">
+                                    <div className="ve-code-tabs" role="tablist" aria-label="Upload API example" onKeyDown={handleTabKeyDown}>
                                         {(['curl', 'node', 'response'] as ApiTab[]).map((tab) => (
                                             <button
                                                 key={tab}
                                                 className={apiTab === tab ? 'is-active' : ''}
                                                 onClick={() => setApiTab(tab)}
-                                                aria-pressed={apiTab === tab}
+                                                id={`home-api-tab-${tab}`}
+                                                role="tab"
+                                                aria-selected={apiTab === tab}
+                                                aria-controls={`home-api-panel-${tab}`}
+                                                tabIndex={apiTab === tab ? 0 : -1}
                                             >
                                                 {tab === 'curl' ? 'cURL' : tab === 'node' ? 'Node' : '200 OK'}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
-                                <div className="ve-code-body" dangerouslySetInnerHTML={{ __html: codeViews[apiTab] }} />
+                                {(['curl', 'node', 'response'] as ApiTab[]).map((tab) => (
+                                    <div
+                                        key={tab}
+                                        id={`home-api-panel-${tab}`}
+                                        className="ve-code-body"
+                                        role="tabpanel"
+                                        aria-labelledby={`home-api-tab-${tab}`}
+                                        hidden={apiTab !== tab}
+                                        tabIndex={0}
+                                        dangerouslySetInnerHTML={{ __html: codeViews[tab] }}
+                                    />
+                                ))}
                                 <div className="ve-code-foot">
                                     <span>POST /api/v2/upload</span>
                                     <span>{apiTab === 'response' ? 'application/json' : 'upload · authenticated'}</span>

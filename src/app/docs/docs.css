@@ -57,9 +57,22 @@ html[data-theme="light"] .docs {
   color: inherit;
 }
 
-.docs :is(a, button):focus-visible {
+.docs :is(a, button, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
+}
+
+/* Live feedback stays available to assistive technology without shifting content. */
+.docs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .docs ::selection {
@@ -796,6 +809,8 @@ html[data-theme="light"] .docs-code {
 }
 
 .docs-code pre {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
   margin: 0;
   padding: 14px 16px 16px;
   overflow-x: auto;
@@ -861,9 +876,42 @@ html[data-theme="light"] .docs-code-inline {
   border-color: rgba(47, 104, 232, 0.16);
 }
 
+/* Clipboard failures are visible as well as announced; success stays by its button. */
+.docs .docs-copy-feedback {
+  position: fixed;
+  inset-inline-end: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(480px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid var(--taste-danger);
+  border-radius: var(--taste-control-radius);
+  background: var(--taste-surface);
+  color: var(--taste-ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.docs-copy-feedback p { margin: 0; }
+.docs-copy-feedback button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--taste-control-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 /* ---------- tables ---------- */
 
 .docs-table-wrap {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--line);
   border-radius: var(--taste-radius, 8px);
   overflow-x: auto;
@@ -1460,6 +1508,11 @@ html[data-theme="light"] .docs .docs-topbar {
 .docs-tabs { gap: 0; }
 .docs-tabs button { min-height: 44px; padding: 8px; border-radius: 0; font-size: 13px; }
 .docs-tabs button.is-active { background: transparent; box-shadow: inset 0 -2px #8fb5ff; }
+.docs-code :is(button, pre):focus-visible { outline-color: #8fb5ff; outline-offset: -3px; }
+.docs-code pre[hidden] { display: none; }
+.docs-copy.is-copied { color: #5fd3a0; }
+.docs :is(.docs-card, .docs-callout-body, .docs-step > span:last-child) { overflow-wrap: anywhere; }
+.docs-step > span:last-child { min-width: 0; }
 .docs-code pre { padding: 24px; color: #d7dce5; line-height: 1.85; }
 .docs :is(.docs-code pre, .docs-code-inline, .docs-endpoint-path, .docs-table code, .docs-list code) { font-family: var(--font-mono, 'Geist Mono'), monospace; }
 .docs-table-wrap { border-inline: 0; border-radius: 0; margin-top: 16px; }
@@ -1497,10 +1550,11 @@ html[data-theme="light"] .docs .docs-topbar {
   .docs-main { max-width: 74ch; padding-top: 24px; }
   .docs-mobile-index { display: block; margin-bottom: 32px; border-block: 1px solid var(--line); }
   .docs-mobile-index summary { min-height: 56px; padding: 16px 0; cursor: pointer; font-size: 14px; font-weight: 500; }
-  .docs-mobile-index summary span { float: right; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .docs-mobile-index summary span { margin-left: 12px; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .docs-mobile-index[open] summary { color: var(--accent); border-bottom: 1px solid var(--line); }
   .docs-mobile-index summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   .docs-mobile-index nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 8px 0 24px; }
-  .docs-mobile-index nav a { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
+  .docs-mobile-index nav a { min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 0; font-size: 13px; text-decoration: none; overflow-wrap: anywhere; }
   .docs-mobile-index .docs-mobile-group { color: var(--accent); font-size: 14px; font-weight: 500; border-bottom: 1px solid var(--line); }
   .docs-mobile-index a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .docs :is(.docs-section, .docs-h2, .docs-h3, .docs-h4) { scroll-margin-top: 88px; }

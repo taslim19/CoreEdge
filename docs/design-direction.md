@@ -77,3 +77,34 @@ Only source inspection and Git-level checks are permitted for this pass.
 Rendered layout, browser behaviour, accessibility measurements and performance
 remain unverified until the application can be run with the user's permission.
 A source review is not evidence of a successful build or a visual gate pass.
+
+
+## Frontend AI Skills refinement
+
+The following pass applies JustineBijuPaul/frontend-ai-skills at upstream commit
+`f52d23c5b8f51caefccb97ea2bc88f6db7bc6120`. The ten reviewed modules match that revision byte-for-byte.
+Source: https://github.com/JustineBijuPaul/frontend-ai-skills
+
+Use the smallest relevant set, as directed by its router: UI/UX design, design
+systems, responsive design, accessibility, Framer Motion, micro-interactions,
+motion accessibility, forms/validation and frontend code review. These are
+engineering guidelines, not a replacement component kit or a reason to add
+cinematic animation dependencies. Retain the existing Taste visual direction.
+
+- Landing: visible custom-name guidance, inline upload/copy failures, accessible
+  upload progress, retry-friendly file selection, confirmed clipboard feedback
+  and timer cleanup. Add paired, keyboard-operated API-example tabs.
+- Dashboard: keyboard-operated workspace tabs with responsive orientation,
+  semantic Enter-submit key/webhook forms, native validation, helper text,
+  autocomplete and clear disabled/error feedback. Render panels immediately
+  instead of delaying them for an exit animation.
+- Docs: uniquely paired example tabs, keyboard-focusable code/table overflow,
+  mobile index refinements and truthful clipboard success/failure feedback.
+- Shared: preserve reduced-motion information, add forced-colour selection/focus
+  cues, and ensure page CSS cannot accidentally reveal hidden tab panels.
+
+No dependencies, backend routes, auth requests, upload requests, API examples,
+or storage conventions are changed. Existing form handlers remain in place;
+only their submission/validation and presentation are refined. The source-only
+verification boundary above still applies: no app, build, typecheck, browser,
+or test suite was run, and no rendered/audit/performance pass is claimed.
