@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { saveImage, rateLimit, getUserWebhooks, triggerWebhook } from '@/lib/db';
+import { rateLimit, getUserWebhooks, triggerWebhook } from '@/lib/db';
 import { sendLog } from '@/lib/telegram';
 import { authenticateRequest } from '@/lib/auth';
 import { finishHFUpload, HFUploadError } from '@/lib/hf-storage';
+import { finishR2Upload, R2UploadError, uploadTokenProvider } from '@/lib/r2-upload';
 
 export const runtime = 'nodejs';
 
@@ -53,13 +54,18 @@ export async function POST(req: NextRequest) {
         'X-RateLimit-Remaining': (limit.remaining ?? 0).toString()
     };
 
-    let isHFUpload = false;
     try {
-        const body = await req.json();
-        // Keep accepting outstanding HF tickets after a write-provider rollback.
-        isHFUpload = body != null && Object.prototype.hasOwnProperty.call(body, 'uploadToken');
-        if (isHFUpload) {
-            const { record, created } = await finishHFUpload(body.uploadToken, 'v2', auth?.userId);
+        let body: unknown;
+        try { body = await req.json(); }
+        catch { throw new R2UploadError(400, 'INVALID_REQUEST', 'Expected a JSON object.'); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            throw new R2UploadError(400, 'INVALID_REQUEST', 'Expected a JSON object.');
+        }
+        const token = (body as Record<string, unknown>).uploadToken;
+        // Both providers' outstanding tickets survive write-provider changes.
+        const provider = uploadTokenProvider(token);
+        if (provider === 'hf') {
+            const { record, created } = await finishHFUpload(token, 'v2', auth?.userId);
             const { id, created_at, metadata, user_id } = record;
             const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
                 (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
@@ -100,36 +106,8 @@ export async function POST(req: NextRequest) {
             }, { headers });
         }
 
-        const { id, objectKey, fileSize, contentType, storageUrl } = body;
-
-        if (!id || !objectKey || !fileSize || !contentType) {
-            return NextResponse.json({
-                success: false,
-                error: { code: 'MISSING_PARAMS', message: 'id, objectKey, fileSize, and contentType are required' }
-            }, { status: 400 });
-        }
-
-        const record: any = {
-            id,
-            telegram_file_id: objectKey, // Store objectKey in telegram_file_id field for compatibility
-            storage_type: 'r2',
-            created_at: Date.now(),
-            metadata: {
-                size: fileSize,
-                type: contentType,
-                version: 'v2'
-            }
-        };
-
-        if (storageUrl) {
-            record.storage_url = storageUrl;
-        }
-
-        if (auth?.userId) {
-            record.user_id = auth.userId;
-        }
-
-        await saveImage(record, 'web', auth?.userId);
+        const { record, created } = await finishR2Upload(token, 'v2', auth?.userId);
+        const { id, metadata: { size: fileSize, type: contentType } } = record;
 
         const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
             (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
@@ -137,19 +115,25 @@ export async function POST(req: NextRequest) {
         const publicUrl = `${baseUrl}/i/${id}`;
 
         const authInfo = auth?.apiKey ? `API Key: ${auth.apiKey.prefix}...` : auth?.userId ? `User: ${auth.userId}` : 'Anonymous';
-        await sendLog(`🌐 <b>New API v2 Direct Upload (R2)</b>\n\n${authInfo}\nType: ${contentType}\nSize: ${(fileSize / 1024 / 1024).toFixed(2)} MB\nLink: ${publicUrl}`);
+        if (created) {
+            await sendLog(`🌐 <b>New API v2 Direct Upload (R2)</b>\n\n${authInfo}\nType: ${contentType}\nSize: ${(fileSize / 1024 / 1024).toFixed(2)} MB\nLink: ${publicUrl}`)
+                .catch(() => console.error('R2 v2 completion log failed'));
+        }
 
-        // Trigger webhooks if user has any
-        if (auth?.userId) {
-            const webhooks = await getUserWebhooks(auth.userId);
-            for (const webhook of webhooks) {
-                await triggerWebhook(webhook, 'upload', {
-                    id,
-                    url: publicUrl,
-                    size: fileSize,
-                    type: contentType,
-                    created_at: record.created_at
-                });
+        if (created && auth?.userId) {
+            try {
+                const webhooks = await getUserWebhooks(auth.userId);
+                for (const webhook of webhooks) {
+                    await triggerWebhook(webhook, 'upload', {
+                        id,
+                        url: publicUrl,
+                        size: fileSize,
+                        type: contentType,
+                        created_at: record.created_at
+                    }).catch(() => console.error('R2 v2 completion webhook failed'));
+                }
+            } catch {
+                console.error('R2 v2 completion webhook lookup failed');
             }
         }
 
@@ -163,24 +147,17 @@ export async function POST(req: NextRequest) {
                 authenticated: !!auth
             }
         }, { headers });
-    } catch (error: any) {
-        if (error instanceof HFUploadError) {
+    } catch (error: unknown) {
+        if (error instanceof HFUploadError || error instanceof R2UploadError) {
             return NextResponse.json({
                 success: false,
                 error: { code: error.code, message: error.message }
             }, { status: error.status });
         }
-        if (isHFUpload) {
-            return NextResponse.json({
-                success: false,
-                error: { code: 'INTERNAL_ERROR', message: 'Failed to complete upload' }
-            }, { status: 500 });
-        }
-        console.error('Upload complete error:', error);
-        await sendLog(`❌ <b>API v2 Direct Upload Complete Error</b>\n\nError: ${error.message || error}`);
+        console.error('Upload complete failed');
         return NextResponse.json({
             success: false,
-            error: { code: 'INTERNAL_ERROR', message: error.message || 'Failed to complete upload' }
+            error: { code: 'INTERNAL_ERROR', message: 'Failed to complete upload' }
         }, { status: 500 });
     }
 }

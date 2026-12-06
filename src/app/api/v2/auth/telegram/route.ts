@@ -1,26 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserByEmail, createUser, updateUserLastLogin } from '@/lib/db';
 import { generateToken } from '@/lib/auth';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
+import { TelegramLoginError, verifyTelegramLoginWidget, verifyTelegramMiniApp } from '@/lib/telegram-login';
 
 export async function GET(req: NextRequest) {
     try {
-        const { searchParams } = new URL(req.url);
-        const userData = {
-            id: searchParams.get('id'),
-            first_name: searchParams.get('first_name'),
-            last_name: searchParams.get('last_name'),
-            username: searchParams.get('username'),
-            photo_url: searchParams.get('photo_url'),
-            auth_date: searchParams.get('auth_date'),
-            hash: searchParams.get('hash'),
-        };
-
-        if (!userData.id || !userData.hash) {
-            return NextResponse.json({ success: false, error: 'Malformed Telegram data' }, { status: 400 });
-        }
-
-        // Note: Production should verify hash with BOT_TOKEN here
+        const userData = verifyTelegramLoginWidget(
+            new URL(req.url).search.slice(1),
+            process.env.TELEGRAM_BOT_TOKEN,
+        );
 
         const telegramId = userData.id;
         const email = `tg_${telegramId}@telegram.local`;
@@ -44,27 +33,35 @@ export async function GET(req: NextRequest) {
         });
 
         return response;
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        if (error instanceof TelegramLoginError) {
+            return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+        }
+        return NextResponse.json({ success: false, error: 'Telegram Login failed' }, { status: 500 });
     }
 }
 
 export async function POST(req: NextRequest) {
     try {
-        const body = await req.json();
-        const { initData, user: userData } = body;
-
-        // Note: In a production environment with a BOT_TOKEN, you MUST verify the initData signature here.
-        // Something like:
-        // const isValid = verifyTelegramWebAppData(initData, process.env.TELEGRAM_BOT_TOKEN);
-        // if (!isValid) throw new Error('Invalid Telegram data');
-
-        if (!userData || !userData.id) {
+        let body: unknown;
+        try {
+            body = await req.json();
+        } catch {
             return NextResponse.json({
                 success: false,
-                error: { code: 'MISSING_DATA', message: 'Telegram user data is required' }
+                error: { code: 'MISSING_DATA', message: 'Telegram initData is required' }
             }, { status: 400 });
         }
+        if (!body || typeof body !== 'object' || Array.isArray(body)
+            || !('initData' in body) || typeof body.initData !== 'string' || !body.initData) {
+            return NextResponse.json({
+                success: false,
+                error: { code: 'MISSING_DATA', message: 'Telegram initData is required' }
+            }, { status: 400 });
+        }
+
+        // The separate client-supplied user object is deliberately never read.
+        const userData = verifyTelegramMiniApp(body.initData, process.env.TELEGRAM_BOT_TOKEN);
 
         const telegramId = userData.id;
         // Create a unique internal email for the Telegram user
@@ -118,11 +115,17 @@ export async function POST(req: NextRequest) {
 
         return response;
 
-    } catch (error: any) {
+    } catch (error: unknown) {
+        if (error instanceof TelegramLoginError) {
+            return NextResponse.json({
+                success: false,
+                error: { code: error.code, message: error.message }
+            }, { status: error.status });
+        }
         console.error('Telegram Login error:', error);
         return NextResponse.json({
             success: false,
-            error: { code: 'INTERNAL_ERROR', message: error.message || 'Telegram Login failed' }
+            error: { code: 'INTERNAL_ERROR', message: 'Telegram Login failed' }
         }, { status: 500 });
     }
 }

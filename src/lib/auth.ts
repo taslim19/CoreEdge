@@ -3,8 +3,19 @@ import bcrypt from 'bcryptjs';
 import { NextRequest } from 'next/server';
 import { getUserById, getApiKeyByHash, updateApiKeyLastUsed } from './db';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 const JWT_EXPIRES_IN = '7d';
+
+// Validate lazily: public routes and API-key authentication do not need JWT config.
+function getJwtSecret(): string {
+    const secret = process.env.JWT_SECRET;
+    const normalized = secret?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
+    if (!secret || secret !== secret.trim() || Buffer.byteLength(secret, 'utf8') < 32
+        || /placeholder|changeme|changeinproduction|your.*secret|replaceme|default|example/.test(normalized)
+        || /^(.)\1+$/u.test(secret)) {
+        throw new Error('JWT_SECRET must contain at least 32 bytes of random, non-placeholder data');
+    }
+    return secret;
+}
 
 export interface JWTPayload {
     userId: string;
@@ -23,12 +34,19 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 // JWT Token generation
 export function generateToken(payload: JWTPayload): string {
-    return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+    return jwt.sign(payload, getJwtSecret(), { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN });
 }
 
 export function verifyToken(token: string): JWTPayload | null {
     try {
-        return jwt.verify(token, JWT_SECRET) as JWTPayload;
+        const payload = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+        if (typeof payload === 'string'
+            || typeof payload.userId !== 'string' || !payload.userId.trim()
+            || typeof payload.email !== 'string' || !payload.email.trim()
+            || (payload.type !== 'user' && payload.type !== 'apikey')) {
+            return null;
+        }
+        return payload as JWTPayload;
     } catch {
         return null;
     }

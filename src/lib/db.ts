@@ -54,19 +54,20 @@ export async function getStoredImage(id: string): Promise<ImageRecord | null> {
     } as ImageRecord;
 }
 
-// All Redis writers go through the same atomic check so an old in-flight
-// upload cannot overwrite an HF record and an HF upload never replaces an old link.
+// Signed HF and R2 uploads use atomic create-only registration. Old writers
+// must not overwrite these records, even while old links remain readable.
 const SAVE_IMAGE = `
 local provider = redis.call('HGET', KEYS[1], 'storage_type')
 local prior = redis.call('HGET', KEYS[1], 'telegram_file_id')
-if ARGV[1] == 'hf' and prior then
-    if provider == 'hf' and redis.call('HGET', KEYS[1], 'storage_bucket') == ARGV[2]
+local incomingSigned = ARGV[1] == 'hf' or (ARGV[1] == 'r2' and ARGV[3] ~= '')
+if incomingSigned and prior then
+    if provider == ARGV[1] and redis.call('HGET', KEYS[1], 'storage_bucket') == ARGV[2]
         and redis.call('HGET', KEYS[1], 'storage_key') == ARGV[3] then
         return 2
     end
     return 0
 end
-if provider == 'hf' then return 0 end
+if provider == 'hf' or (provider == 'r2' and redis.call('HEXISTS', KEYS[1], 'storage_key') == 1) then return 0 end
 redis.call('HSET', KEYS[1], unpack(ARGV, 5))
 redis.call('INCR', KEYS[2])
 redis.call('INCR', KEYS[3])

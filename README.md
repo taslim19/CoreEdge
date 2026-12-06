@@ -232,18 +232,25 @@ TELEGRAM_CHAT_ID=your_id
 UPSTASH_REDIS_REST_URL=your_url
 UPSTASH_REDIS_REST_TOKEN=your_token
 NEXT_PUBLIC_BASE_URL=https://your-deployment.com
-JWT_SECRET=your-secret-key-change-in-production
+# Generate each secret independently with: openssl rand -hex 32
+JWT_SECRET=
+TELEGRAM_WEBHOOK_SECRET=
+# Required for R2 direct uploads; not needed for HF-only writes.
+R2_UPLOAD_SIGNING_SECRET=
 
 # Optional pilot for new versioned web/API uploads. See guide below.
 UPLOAD_STORAGE_PROVIDER=r2
 ```
 
 **Note:** 
-- `JWT_SECRET` is required for API v2 authentication. Use a strong, random secret in production.
+- `JWT_SECRET` is required for account sessions; missing, weak, or placeholder values fail closed. Use a fresh random secret of at least 32 bytes, not a copied example.
+- `TELEGRAM_WEBHOOK_SECRET` is required for Telegram webhook ingress and must match the `secret_token` registered with Telegram.
+- `R2_UPLOAD_SIGNING_SECRET` is required for new R2 direct-upload sessions. Keep existing `HF_UPLOAD_SIGNING_SECRET` for HF writes and outstanding HF tickets.
+- See [the security rollout guide](docs/security-rollout.md) for deployment order, upload-client migration, and verification boundaries.
 - **Storage Backend**: Existing Telegram and R2 records keep their original providers. To pilot Hugging Face Hub Buckets for new versioned uploads, see [the HF bucket setup guide](docs/hf-bucket.md).
 
 ### 3. One-Click Deploy
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftaslim19%2FCoreEdge&env=TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN,NEXT_PUBLIC_BASE_URL)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftaslim19%2FCoreEdge&env=TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID,TELEGRAM_WEBHOOK_SECRET,JWT_SECRET,R2_UPLOAD_SIGNING_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN,NEXT_PUBLIC_BASE_URL)
 
 ---
 
@@ -252,9 +259,16 @@ UPLOAD_STORAGE_PROVIDER=r2
 VoltEdge includes a built-in Telegram Bot for direct uploads from your messaging app.
 
 ### Setting up the Webhook
-Once you deploy VoltEdge to Vercel (or any public URL), you must link your bot to the webhook endpoint. Visit the following URL in your browser:
+Set `TELEGRAM_WEBHOOK_SECRET` in the deployment first. Register the **same** secret using your own trusted shell with these environment variables available:
 
-`https://api.telegram.org/bot<YOUR_BOT_TOKEN>/setWebhook?url=https://your-domain.com/api/webhook/telegram`
+```sh
+curl --fail-with-body --silent --show-error --request POST \
+  "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
+  --data-urlencode "url=${NEXT_PUBLIC_BASE_URL}/api/webhook/telegram" \
+  --data-urlencode "secret_token=${TELEGRAM_WEBHOOK_SECRET}"
+```
+
+Registration must return `ok: true`. Requests without Telegram's matching secret header are rejected. Never paste real tokens into a public chat or a credential-bearing browser URL. Production shell/eval commands are intentionally unavailable.
 
 ### Bot Commands
 - `/start` : Show the welcome message.

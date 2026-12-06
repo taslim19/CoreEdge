@@ -2,15 +2,18 @@ import { NextRequest, NextResponse } from 'next/server';
 import { TelegramUpdate, sendMessage, sendMediaToChannel, sendLog, downloadTelegramFile } from '@/lib/telegram';
 import { uploadToR2, isR2Configured } from '@/lib/r2';
 import { saveImage, generateId, getStats, registerUser, redisLog, getRecentLogs } from '@/lib/db';
-import { exec } from 'child_process';
-import { promisify } from 'util';
+import { isTelegramWebhookAuthenticated } from '@/lib/telegram-webhook-auth';
 import os from 'os';
 import fs from 'fs/promises';
-import crypto from 'crypto';
-
-const execAsync = promisify(exec);
 
 export async function POST(req: NextRequest) {
+    if (!isTelegramWebhookAuthenticated(
+        req.headers.get('X-Telegram-Bot-Api-Secret-Token'),
+        process.env.TELEGRAM_WEBHOOK_SECRET
+    )) {
+        return new NextResponse('Unauthorized', { status: 401 });
+    }
+
     try {
         const body: TelegramUpdate = await req.json();
 
@@ -145,84 +148,6 @@ export async function POST(req: NextRequest) {
                     );
                 } catch (e: any) {
                     await sendMessage(chatId, `❌ Error: ${e.message}`);
-                }
-                return new NextResponse('OK');
-            }
-
-            if (command === '/sh' || command === 'sh') {
-                if (!isAdmin) {
-                    await sendMessage(chatId, "❌ Unauthorized.");
-                    return new NextResponse('OK');
-                }
-
-                const cmd = text.slice(command.length + (text.startsWith('/') ? 1 : 0)).trim();
-                if (!cmd) {
-                    await sendMessage(chatId, "❌ Please provide a command: `/sh echo hi`", 'Markdown');
-                    return new NextResponse('OK');
-                }
-
-                try {
-                    const { stdout, stderr } = await execAsync(cmd);
-                    const output = stdout || stderr || 'Command executed with no output.';
-                    // Telegram has a 4096 char limit, send truncated if too long
-                    const safeOutput = output.length > 4000 ? output.substring(0, 4000) + '... (truncated)' : output;
-                    await sendMessage(chatId, `<pre>${safeOutput}</pre>`, 'HTML');
-                } catch (e: any) {
-                    const errStr = e.message.length > 4000 ? e.message.substring(0, 4000) + '...' : e.message;
-                    await sendMessage(chatId, `❌ Error:\n<pre>${errStr}</pre>`, 'HTML');
-                }
-                return new NextResponse('OK');
-            }
-
-            if (command === '/eval' || command === 'eval') {
-                if (!isAdmin) {
-                    await sendMessage(chatId, "❌ Unauthorized.");
-                    return new NextResponse('OK');
-                }
-
-                let code = text.slice(command.length + (text.startsWith('/') ? 1 : 0)).trim();
-                if (!code) {
-                    await sendMessage(chatId, "❌ Please provide code: `/eval print('hello')`", 'Markdown');
-                    return new NextResponse('OK');
-                }
-
-                // Determine language from markdown block
-                let isPython = false;
-                if (code.startsWith('```python') || code.startsWith('```py')) {
-                    isPython = true;
-                    code = code.replace(/^```python\n?|^```py\n?/, '').replace(/```$/, '');
-                } else if (code.startsWith('```ts') || code.startsWith('```typescript') || code.startsWith('```js') || code.startsWith('```javascript')) {
-                    isPython = false;
-                    code = code.replace(/^```(ts|typescript|js|javascript)\n?/, '').replace(/```$/, '');
-                } else if (code.startsWith('```')) {
-                    // Default to Typescript for generic markdown block
-                    isPython = false;
-                    code = code.replace(/^```\n?/, '').replace(/```$/, '');
-                } else {
-                    // No markdown block provided, default to TS
-                    isPython = false;
-                }
-
-                const fileExt = isPython ? 'py' : 'ts';
-                try {
-                    const tmpDir = os.tmpdir();
-                    const winTmpFile = `${tmpDir}/eval_${crypto.randomBytes(8).toString('hex')}.${fileExt}`;
-                    await fs.writeFile(winTmpFile, code);
-
-                    const rawExecCommand = isPython
-                        ? `python3 "${winTmpFile}"`
-                        : `npx tsx "${winTmpFile}"`;
-
-                    const { stdout, stderr } = await execAsync(rawExecCommand);
-                    const output = stdout || stderr || 'Code executed with no output.';
-                    const safeOutput = output.length > 4000 ? output.substring(0, 4000) + '... (truncated)' : output;
-                    await sendMessage(chatId, `<b>Output (${fileExt}):</b>\n<pre>${safeOutput}</pre>`, 'HTML');
-
-                    // Cleanup
-                    await fs.unlink(winTmpFile).catch(() => { });
-                } catch (e: any) {
-                    const errStr = e.message.length > 4000 ? e.message.substring(0, 4000) + '...' : e.message;
-                    await sendMessage(chatId, `❌ Error:\n<pre>${errStr}</pre>`, 'HTML');
                 }
                 return new NextResponse('OK');
             }

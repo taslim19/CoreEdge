@@ -191,7 +191,10 @@ export default function Home() {
                     throw new Error(initData.error?.message || 'Failed to initialize upload');
                 }
 
-                const { id, uploadUrl, publicUrl, objectKey, provider, uploadToken } = initData.data;
+                const { uploadUrl, provider, uploadToken } = initData.data;
+                if (typeof uploadToken !== 'string' || !uploadToken) {
+                    throw new Error('Missing upload session. Start a new upload.');
+                }
 
                 setUploadProgress(10);
                 await new Promise<void>((resolve, reject) => {
@@ -199,7 +202,7 @@ export default function Home() {
 
                     xhr.open('PUT', uploadUrl, true);
                     xhr.setRequestHeader('Content-Type', file.type);
-                    if (provider === 'hf') xhr.setRequestHeader('If-None-Match', '*');
+                    if (provider === 'hf' || provider === 'r2') xhr.setRequestHeader('If-None-Match', '*');
 
                     xhr.upload.onprogress = (event) => {
                         if (event.lengthComputable) {
@@ -226,14 +229,7 @@ export default function Home() {
                 const completeResponse = await fetch('/api/v1/upload/complete', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        id,
-                        objectKey,
-                        fileSize: file.size,
-                        contentType: file.type,
-                        storageUrl: publicUrl,
-                        ...(uploadToken ? { uploadToken } : {})
-                    })
+                    body: JSON.stringify({ uploadToken })
                 });
 
                 const completeData = await completeResponse.json();

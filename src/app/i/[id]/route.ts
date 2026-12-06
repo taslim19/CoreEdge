@@ -31,8 +31,8 @@ export async function GET(
         const storageUrl = record.storage_url;
 
         let fileUrl = '';
-        if (storageType === 'r2' && storageUrl) {
-            fileUrl = storageUrl;
+        if (storageType === 'r2') {
+            fileUrl = storageUrl || '';
         } else if (storageType !== 'hf') {
             fileUrl = await getTelegramFileUrl(record.telegram_file_id);
         }
@@ -68,7 +68,7 @@ export async function GET(
                 let contentType: string;
                 let totalSize: number;
                 
-                if (storageType === 'r2' && storageUrl) {
+                if (storageType === 'r2') {
                     // Use R2 download helper for direct access
                     const { downloadFromR2 } = await import('@/lib/r2');
                     const objectKey = (record as any).telegram_file_id; // R2 object key is stored here
@@ -85,7 +85,7 @@ export async function GET(
                         const actualEnd = Math.min(end, totalSize - 1);
                         
                         // Download only the requested range
-                        const rangeResult = await downloadFromR2(objectKey, { start, end: actualEnd });
+                        const rangeResult = await downloadFromR2(objectKey, { start, end: actualEnd }, record.storage_bucket);
                         blob = rangeResult.blob;
                         contentType = rangeResult.contentType || contentType;
                         
@@ -99,7 +99,7 @@ export async function GET(
                         });
                     } else {
                         // Full file download
-                        const result = await downloadFromR2(objectKey);
+                        const result = await downloadFromR2(objectKey, undefined, record.storage_bucket);
                         blob = result.blob;
                         contentType = result.contentType || contentType;
                         totalSize = result.contentLength || totalSize || blob.size;

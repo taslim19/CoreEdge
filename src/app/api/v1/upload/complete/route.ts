@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { saveImage, rateLimit } from '@/lib/db';
+import { rateLimit } from '@/lib/db';
 import { sendLog, uploadToTelegram, sendMessage } from '@/lib/telegram';
 import { downloadFromR2 } from '@/lib/r2';
 import { finishHFUpload, HFUploadError } from '@/lib/hf-storage';
+import { finishR2Upload, R2UploadError, uploadTokenProvider } from '@/lib/r2-upload';
 
 export async function POST(req: NextRequest) {
     const ip = req.headers.get('x-forwarded-for') || 'anonymous';
@@ -24,13 +25,18 @@ export async function POST(req: NextRequest) {
         });
     }
 
-    let isHFUpload = false;
     try {
-        const body = await req.json();
-        // Keep accepting outstanding HF tickets after a write-provider rollback.
-        isHFUpload = body != null && Object.prototype.hasOwnProperty.call(body, 'uploadToken');
-        if (isHFUpload) {
-            const { record, created } = await finishHFUpload(body.uploadToken, 'v1');
+        let body: unknown;
+        try { body = await req.json(); }
+        catch { throw new R2UploadError(400, 'INVALID_REQUEST', 'Expected a JSON object.'); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            throw new R2UploadError(400, 'INVALID_REQUEST', 'Expected a JSON object.');
+        }
+        const token = (body as Record<string, unknown>).uploadToken;
+        // Both providers' outstanding tickets survive write-provider changes.
+        const provider = uploadTokenProvider(token);
+        if (provider === 'hf') {
+            const { record, created } = await finishHFUpload(token, 'v1');
             const { id, created_at, metadata } = record;
             const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
                 (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
@@ -47,31 +53,8 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        const { id, objectKey, fileSize, contentType, storageUrl } = body;
-
-        if (!id || !objectKey || !fileSize || !contentType) {
-            return NextResponse.json({
-                success: false,
-                error: { code: 'MISSING_PARAMS', message: 'id, objectKey, fileSize, and contentType are required' }
-            }, { status: 400 });
-        }
-
-        // Create record
-        const record: any = {
-            id,
-            telegram_file_id: objectKey, // Store objectKey in telegram_file_id field for compatibility
-            storage_type: 'r2',
-            storage_url: storageUrl,
-            created_at: Date.now(),
-            metadata: {
-                size: fileSize,
-                type: contentType,
-                version: 'v1'
-            }
-        };
-
-        // Save to DB
-        await saveImage(record, 'web');
+        const { record, created } = await finishR2Upload(token, 'v1');
+        const { id, telegram_file_id: objectKey, metadata: { size: fileSize, type: contentType } } = record;
 
         const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
             (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
@@ -129,7 +112,7 @@ export async function POST(req: NextRequest) {
                 } else {
                     // File is within Telegram limits - upload it
                     console.log(`[Telegram Forward] Starting for ${id}, size: ${(fileSize / 1024 / 1024).toFixed(2)} MB`);
-                    const result = await downloadFromR2(objectKey);
+                    const result = await downloadFromR2(objectKey, undefined, record.storage_bucket);
                     const fileBlob = result.blob;
                     console.log(`[Telegram Forward] Downloaded from R2, size: ${(fileBlob.size / 1024 / 1024).toFixed(2)} MB`);
 
@@ -153,9 +136,9 @@ export async function POST(req: NextRequest) {
         // For larger files, do it async (don't block response)
         const shouldWaitForTelegram = fileSize < 50 * 1024 * 1024;
 
-        if (shouldWaitForTelegram) {
+        if (created && shouldWaitForTelegram) {
             await forwardToTelegram();
-        } else {
+        } else if (created) {
             forwardToTelegram().catch(err => {
                 console.error('[Telegram Forward] Unhandled error:', err);
             });
@@ -171,24 +154,17 @@ export async function POST(req: NextRequest) {
             }
         });
 
-    } catch (error: any) {
-        if (error instanceof HFUploadError) {
+    } catch (error: unknown) {
+        if (error instanceof HFUploadError || error instanceof R2UploadError) {
             return NextResponse.json({
                 success: false,
                 error: { code: error.code, message: error.message }
             }, { status: error.status });
         }
-        if (isHFUpload) {
-            return NextResponse.json({
-                success: false,
-                error: { code: 'INTERNAL_ERROR', message: 'Failed to complete upload' }
-            }, { status: 500 });
-        }
-        console.error('Upload complete error:', error);
-        await sendLog(`❌ <b>Web Upload Complete Error</b>\n\nError: ${error.message || error}`);
+        console.error('Upload complete failed');
         return NextResponse.json({
             success: false,
-            error: { code: 'INTERNAL_ERROR', message: error.message || 'Failed to complete upload' }
+            error: { code: 'INTERNAL_ERROR', message: 'Failed to complete upload' }
         }, { status: 500 });
     }
 }

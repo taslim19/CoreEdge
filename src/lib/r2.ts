@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
@@ -18,6 +18,9 @@ function getR2Client(): S3Client {
     r2Client = new S3Client({
       region: 'auto',
       endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      // Presigned PUTs do not have a body available for optional checksum generation.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId: R2_ACCESS_KEY_ID,
         secretAccessKey: R2_SECRET_ACCESS_KEY,
@@ -58,44 +61,53 @@ export async function uploadToR2(file: Blob, key: string, contentType?: string):
   return `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET_NAME}/${key}`;
 }
 
+export function r2UploadBucket(): string {
+  if (!R2_BUCKET_NAME) throw new Error('R2_BUCKET_NAME is not set');
+  return R2_BUCKET_NAME;
+}
+
 export async function createR2PresignedUrl(
   key: string,
   contentType?: string,
-  expiresInSeconds: number = 3600
-): Promise<{ uploadUrl: string; publicUrl: string }> {
-  if (!R2_BUCKET_NAME) {
-    throw new Error('R2_BUCKET_NAME is not set');
-  }
-
+  expiresInSeconds: number = 3600,
+  session?: { bucket: string; size: number }
+): Promise<{ uploadUrl: string; publicUrl?: string }> {
+  const bucket = session?.bucket ?? r2UploadBucket();
   const client = getR2Client();
-
   const command = new PutObjectCommand({
-    Bucket: R2_BUCKET_NAME,
+    Bucket: bucket,
     Key: key,
     ContentType: contentType || 'application/octet-stream',
+    ...(session ? { ContentLength: session.size, IfNoneMatch: '*' } : {}),
   });
-
-  const uploadUrl = await getSignedUrl(client, command, { expiresIn: expiresInSeconds });
-
-  let publicUrl: string;
-  if (R2_PUBLIC_BASE_URL) {
-    publicUrl = `${R2_PUBLIC_BASE_URL.replace(/\/$/, '')}/${key}`;
-  } else {
-    publicUrl = `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET_NAME}/${key}`;
+  const requiredHeaders = ['content-type', 'content-length', 'if-none-match'];
+  const uploadUrl = await getSignedUrl(client, command, {
+    expiresIn: expiresInSeconds,
+    ...(session ? { signableHeaders: new Set(requiredHeaders) } : {}),
+  });
+  if (session) {
+    const signed = new URL(uploadUrl).searchParams.get('X-Amz-SignedHeaders')?.split(';') ?? [];
+    if (!requiredHeaders.every(header => signed.includes(header))) {
+      throw new Error('R2 upload URL did not bind the required headers');
+    }
   }
-
+  const publicUrl = R2_PUBLIC_BASE_URL
+    ? `${R2_PUBLIC_BASE_URL.replace(/\/$/, '')}/${key}`
+    : session ? undefined : `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${key}`;
   return { uploadUrl, publicUrl };
 }
 
-export async function downloadFromR2(key: string, range?: { start: number; end: number }): Promise<{ blob: Blob; contentType: string; contentLength: number }> {
-  if (!R2_BUCKET_NAME) {
-    throw new Error('R2_BUCKET_NAME is not set');
-  }
+export async function headR2Object(bucket: string, key: string) {
+  return getR2Client().send(new HeadObjectCommand({ Bucket: bucket, Key: key }), {
+    abortSignal: AbortSignal.timeout(15_000),
+  });
+}
 
+export async function downloadFromR2(key: string, range?: { start: number; end: number }, bucket = r2UploadBucket()): Promise<{ blob: Blob; contentType: string; contentLength: number }> {
   const client = getR2Client();
   
   const commandParams: any = {
-    Bucket: R2_BUCKET_NAME,
+    Bucket: bucket,
     Key: key,
   };
   
