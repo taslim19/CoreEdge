@@ -496,6 +496,39 @@ export default function Home() {
                 </section>
             </main>
 
+            <footer className="ve-footer">
+                <div className="cobalt-wrap ve-footer-grid">
+                    <div className="ve-footer-intro">
+                        <Link href="/" className="cobalt-brand">VoltEdge</Link>
+                        <p>Upload images and videos. Share a direct link.</p>
+                    </div>
+                    <nav className="ve-footer-group" aria-label="Product links">
+                        <h2>Product</h2>
+                        <a href="#upload">Upload</a>
+                        <Link href="/dashboard">Dashboard</Link>
+                        <Link href="/docs">API docs</Link>
+                    </nav>
+                    <nav className="ve-footer-group" aria-label="Open source links">
+                        <h2>Open source</h2>
+                        <a href="https://github.com/taslim19/CoreEdge">GitHub</a>
+                        <a href="https://github.com/taslim19/CoreEdge#readme">Self-hosting</a>
+                        <a href="https://github.com/taslim19/CoreEdge/issues">Report an issue</a>
+                    </nav>
+                    <nav className="ve-footer-group" aria-label="Community links">
+                        <h2>Community</h2>
+                        <a href="https://t.me/voltedgebot">Telegram bot</a>
+                        <a href="https://t.me/Hunter_Update">Updates</a>
+                        <a href="https://t.me/Hunter_Supports">Support</a>
+                    </nav>
+                </div>
+                <div className="cobalt-wrap">
+                    <div className="ve-footer-meta">
+                        <span>VoltEdge</span>
+                        <a href="https://github.com/taslim19/CoreEdge/blob/main/LICENSE">MIT license</a>
+                    </div>
+                </div>
+            </footer>
+
             <AnimatePresence>
                 {showToast && (
                     <motion.div
