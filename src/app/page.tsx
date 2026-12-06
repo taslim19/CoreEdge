@@ -4,7 +4,8 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import './home.css';
 import {
-    Copy, Check, QrCode, ArrowRight, ExternalLink, Sun, Moon, MessageSquare, History
+    Copy, Check, QrCode, ArrowRight, ExternalLink, Sun, Moon, MessageSquare, History,
+    File as FileIcon, Image as ImageIcon, Video
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
@@ -13,6 +14,23 @@ interface HistoryItem {
     id: string;
     url: string;
     timestamp: number;
+    name?: string;
+    contentType?: string;
+}
+
+function UploadPreview({ url, contentType }: { url: string; contentType?: string }) {
+    const [failed, setFailed] = useState(false);
+    const isImage = contentType?.startsWith('image/');
+    const Icon = isImage ? ImageIcon : contentType?.startsWith('video/') ? Video : FileIcon;
+
+    return (
+        <span className="ve-preview" aria-hidden="true">
+            <Icon size={20} />
+            {isImage && !failed && (
+                <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+            )}
+        </span>
+    );
 }
 
 const EXAMPLE_URL = 'https://voltedge.link/i/launch-reel';
@@ -33,7 +51,7 @@ export default function Home() {
     const [isDragging, setIsDragging] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-    const [result, setResult] = useState<{ id: string; url: string } | null>(null);
+    const [result, setResult] = useState<HistoryItem | null>(null);
     const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
     const [customId, setCustomId] = useState('');
     const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -53,10 +71,21 @@ export default function Home() {
     }, []);
 
     useEffect(() => {
-        const savedHistory = localStorage.getItem('voltedge_history');
-        if (savedHistory) {
-            try { setHistory(JSON.parse(savedHistory)); } catch (e) { console.error('Failed to load history', e); }
-        }
+        try {
+            const savedHistory: unknown = JSON.parse(localStorage.getItem('voltedge_history') || '[]');
+            if (Array.isArray(savedHistory)) {
+                setHistory(savedHistory.filter((item): item is HistoryItem => {
+                    if (!item || typeof item.id !== 'string' || typeof item.url !== 'string' ||
+                        typeof item.timestamp !== 'number' || !Number.isFinite(item.timestamp) ||
+                        (item.name !== undefined && typeof item.name !== 'string') ||
+                        (item.contentType !== undefined && typeof item.contentType !== 'string')) return false;
+                    try {
+                        const url = new URL(item.url, window.location.origin);
+                        return url.protocol === 'http:' || url.protocol === 'https:';
+                    } catch { return false; }
+                }).slice(0, 5));
+            }
+        } catch { console.warn('Recent upload history could not be loaded.'); }
 
         const savedTheme = localStorage.getItem('voltedge_theme') as 'dark' | 'light';
         if (savedTheme === 'dark' || savedTheme === 'light') {
@@ -80,9 +109,11 @@ export default function Home() {
     };
 
     const saveToHistory = (item: HistoryItem) => {
-        const newHistory = [item, ...history].slice(0, 5);
+        const newHistory = [item, ...history.filter(previous => previous.id !== item.id)].slice(0, 5);
         setHistory(newHistory);
-        localStorage.setItem('voltedge_history', JSON.stringify(newHistory));
+        try {
+            localStorage.setItem('voltedge_history', JSON.stringify(newHistory));
+        } catch { console.warn('Recent upload history could not be saved on this device.'); }
     };
 
     const copyToClipboard = useCallback(async (text: string) => {
@@ -212,8 +243,9 @@ export default function Home() {
 
                 setUploadProgress(100);
                 const data = completeData.data;
-                setResult(data);
-                saveToHistory({ id: data.id, url: data.url, timestamp: Date.now() });
+                const item: HistoryItem = { id: data.id, url: data.url, timestamp: Date.now(), name: file.name, contentType: file.type };
+                setResult(item);
+                saveToHistory(item);
                 setCustomId('');
             } else {
                 const formData = new FormData();
@@ -240,8 +272,9 @@ export default function Home() {
                                 return;
                             }
                             const data = json.data;
-                            setResult(data);
-                            saveToHistory({ id: data.id, url: data.url, timestamp: Date.now() });
+                            const item: HistoryItem = { id: data.id, url: data.url, timestamp: Date.now(), name: file.name, contentType: file.type };
+                            setResult(item);
+                            saveToHistory(item);
                             setCustomId('');
                             resolve();
                         } catch (err) {
@@ -410,11 +443,10 @@ export default function Home() {
                         {result && (
                             <div className="ve-card ve-state ve-state--ready">
                                 <div className="ve-result-body">
-                                    {/\.(png|jpe?g|webp|gif|avif)$/i.test(result.url) && (
-                                        <img className="ve-thumb" src={result.url} alt="" />
-                                    )}
+                                    <UploadPreview key={result.url} url={result.url} contentType={result.contentType} />
                                     <div>
                                         <h3>Link ready</h3>
+                                        <p className="ve-result-name">{result.name || 'Uploaded file'}</p>
                                         <a className="ve-result-url" href={result.url} target="_blank" rel="noopener noreferrer">
                                             {displayUrl(result.url)}
                                         </a>
@@ -479,8 +511,13 @@ export default function Home() {
                                 <ul className="ve-card ve-history-list" id="ve-history-list" hidden={!isHistoryOpen}>
                                     {history.map((item) => (
                                         <li className="ve-history-row" key={item.id}>
-                                            <img className="ve-thumb" src={`/i/${item.id}.jpg`} alt="" />
-                                            <span className="ve-history-name">/i/{item.id}</span>
+                                            <UploadPreview url={item.url} contentType={item.contentType} />
+                                            <div className="ve-history-file">
+                                                <a className="ve-history-name" href={item.url} target="_blank" rel="noopener noreferrer">
+                                                    {item.name || 'Uploaded file'}
+                                                </a>
+                                                {!item.name && <span className="ve-history-note">Filename wasn’t saved for this older upload.</span>}
+                                            </div>
                                             <span className="ve-history-time">
                                                 {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </span>
@@ -488,7 +525,7 @@ export default function Home() {
                                                 type="button"
                                                 className="ve-button ve-icon-button"
                                                 onClick={() => copyToClipboard(item.url)}
-                                                aria-label={`Copy link for ${item.id}`}
+                                                aria-label={`Copy link for ${item.name || 'uploaded file'}`}
                                             >
                                                 {copiedUrl === item.url ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
                                             </button>

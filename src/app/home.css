@@ -205,7 +205,9 @@
 .ve .ve-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ve .ve-result-body { display: flex; align-items: center; gap: 12px; }
 .ve .ve-result-body > div { min-width: 0; }
-.ve .ve-thumb { flex: none; width: 44px; height: 44px; border-radius: 4px; background: var(--ve-paper); object-fit: cover; }
+.ve .ve-preview { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; overflow: hidden; border: 1px solid var(--ve-rule); border-radius: 4px; background: var(--ve-paper); color: var(--ve-muted); }
+.ve .ve-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--ve-paper); }
+.ve .ve-result-name { margin: 3px 0 6px; font-size: 14px; overflow-wrap: anywhere; }
 .ve .ve-qr {
   display: grid;
   place-items: center;
@@ -223,7 +225,10 @@
 .ve .ve-history-list { width: min(100%, 540px); margin: 8px 0 0; padding-block: 4px; list-style: none; }
 .ve .ve-history-row { display: flex; align-items: center; gap: 10px; padding-block: 8px; }
 .ve .ve-history-row + .ve-history-row { border-top: 1px solid var(--ve-rule); }
-.ve .ve-history-name { flex: 1; min-width: 0; font: 400 13px/1.5 var(--font-mono, monospace); overflow-wrap: anywhere; }
+.ve .ve-history-file { flex: 1; min-width: 0; }
+.ve .ve-history-name { display: block; font-size: 14px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; text-decoration: none; }
+.ve .ve-history-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ve .ve-history-note { display: block; margin-top: 2px; color: var(--ve-muted); font-size: 12px; line-height: 1.5; }
 .ve .ve-history-time { color: var(--ve-muted); font-size: 13px; white-space: nowrap; }
 .ve .ve-bot { display: flex; align-items: center; gap: 12px; width: fit-content; font-size: 14px; text-decoration: none; }
 .ve .ve-bot svg { flex: none; color: var(--ve-link); }
