@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
     Key, Plus, Trash2, Copy, Check, LogOut, User,
-    Settings, Webhook as WebhookIcon, X, AlertCircle, Sun, Moon, Send
+    Webhook as WebhookIcon, X, AlertCircle, Sun, Moon, Send
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { handleTabKeyDown } from '@/lib/tab-navigation';
@@ -88,7 +88,7 @@ function GoogleIcon() {
 
 function Brand() {
     return (
-        <Link href="/" className="vd-brand" aria-label="VoltEdge home">
+        <Link href="/" className="cobalt-brand vd-brand" aria-label="VoltEdge home">
             <span className="vd-brand-word">
                 VoltEdge
             </span>
@@ -100,7 +100,7 @@ function ThemeButton({ theme, onToggle }: { theme: Theme; onToggle: () => void }
     return (
         <button
             type="button"
-            className="vd-icon-btn"
+            className="cobalt-theme vd-theme"
             onClick={onToggle}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title="Toggle theme"
@@ -110,75 +110,58 @@ function ThemeButton({ theme, onToggle }: { theme: Theme; onToggle: () => void }
     );
 }
 
-function TopBar({
+function TopBar() {
+    return (
+        <header className="cobalt-nav vd-nav">
+            <div className="cobalt-nav-inner vd-nav-inner">
+                <Brand />
+                <nav className="cobalt-nav-links vd-links" aria-label="Primary">
+                    <Link href="/">Upload</Link>
+                    <Link href="/dashboard" aria-current="page">Dashboard</Link>
+                    <Link href="/docs">Docs</Link>
+                </nav>
+            </div>
+        </header>
+    );
+}
+
+function AccountControls({
     theme,
     onToggleTheme,
     name,
     email,
     avatarUrl,
     onSignOut,
-    loading = false,
 }: {
     theme: Theme;
     onToggleTheme: () => void;
-    name?: string;
-    email?: string;
+    name: string;
+    email: string;
     avatarUrl?: string;
-    onSignOut?: () => void;
-    loading?: boolean;
+    onSignOut: () => void;
 }) {
-    const initial = (name || 'A').trim().charAt(0).toUpperCase() || 'A';
+    const initial = name.trim().charAt(0).toUpperCase() || 'A';
 
     return (
-        <header className="vd-nav">
-            <div className="vd-nav-inner">
-                <Brand />
-
-                <nav className="vd-links" aria-label="Primary">
-                    <Link href="/dashboard" className="vd-link is-active" aria-current="page">
-                        Dashboard
-                    </Link>
-                    <Link href="/docs" className="vd-link">
-                        Docs
-                    </Link>
-                </nav>
-
-                <div className="vd-nav-actions">
-                    <ThemeButton theme={theme} onToggle={onToggleTheme} />
-
-                    {loading ? (
-                        <span className="vd-user vd-user--skeleton" aria-hidden="true">
-                            <span className="vd-avatar" />
-                            <span className="vd-user-meta">
-                                <span className="vd-skel-line" />
-                            </span>
-                        </span>
-                    ) : (
-                        <span className="vd-user">
-                            <span className="vd-avatar">
-                                {avatarUrl ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={avatarUrl} alt="" />
-                                ) : (
-                                    initial
-                                )}
-                            </span>
-                            <span className="vd-user-meta">
-                                <b>{name}</b>
-                                <em>{email}</em>
-                            </span>
-                        </span>
-                    )}
-
-                    {onSignOut ? (
-                        <button type="button" className="vd-signout" onClick={onSignOut} title="Sign out">
-                            <LogOut size={14} aria-hidden="true" />
-                            <span>Sign out</span>
-                        </button>
-                    ) : null}
-                </div>
-            </div>
-        </header>
+        <div className="vd-account-controls">
+            <span className="vd-user">
+                <span className="vd-avatar" aria-hidden="true">
+                    {avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={avatarUrl} alt="" />
+                    ) : initial}
+                </span>
+                <span className="vd-user-meta">
+                    <b>{name}</b>
+                    <span>{email}</span>
+                </span>
+            </span>
+            <ThemeButton theme={theme} onToggle={onToggleTheme} />
+            <button type="button" className="vd-btn vd-btn--ghost" onClick={onSignOut} title="Sign out">
+                <LogOut size={14} aria-hidden="true" />
+                Sign out
+            </button>
+        </div>
     );
 }
 
@@ -199,18 +182,9 @@ export default function Dashboard() {
     const [showCreateWebhook, setShowCreateWebhook] = useState(false);
     const [newWebhookUrl, setNewWebhookUrl] = useState('');
     const [newWebhookEvents, setNewWebhookEvents] = useState<string[]>(['upload']);
-    const [theme, setTheme] = useState<Theme>('dark');
+    const [theme, setTheme] = useState<Theme>('light');
     const [notice, setNotice] = useState<Notice | null>(null);
     const [testingId, setTestingId] = useState<string | null>(null);
-    const [tabOrientation, setTabOrientation] = useState<'vertical' | 'horizontal'>('vertical');
-
-    useEffect(() => {
-        const query = window.matchMedia('(max-width: 760px)');
-        const updateOrientation = () => setTabOrientation(query.matches ? 'horizontal' : 'vertical');
-        updateOrientation();
-        query.addEventListener('change', updateOrientation);
-        return () => query.removeEventListener('change', updateOrientation);
-    }, []);
 
     useEffect(() => {
         const savedTheme = localStorage.getItem('voltedge_theme') as Theme | null;
@@ -218,7 +192,7 @@ export default function Dashboard() {
             setTheme(savedTheme);
             document.documentElement.setAttribute('data-theme', savedTheme);
         } else {
-            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.setAttribute('data-theme', 'light');
         }
     }, []);
 
@@ -453,23 +427,22 @@ export default function Dashboard() {
     if (loading) {
         return (
             <div className="vd">
-                <TopBar theme={theme} onToggleTheme={toggleTheme} loading />
+                <TopBar />
                 <main id="main-content" tabIndex={-1} className="vd-main" aria-busy="true">
-                    <div className="vd-shell">
+                    <div className="cobalt-wrap vd-shell">
                         <span className="vd-sr-only">Loading...</span>
-                        <div className="vd-skel vd-skel--eyebrow" />
-                        <div className="vd-skel vd-skel--title" />
-                        <div className="vd-skel vd-skel--sub" />
-                        <div className="vd-skel-stats">
-                            <div className="vd-skel vd-skel--stat" />
-                            <div className="vd-skel vd-skel--stat" />
-                            <div className="vd-skel vd-skel--stat" />
+                        <div className="vd-pagehead" aria-hidden="true">
+                            <div className="vd-skel-heading">
+                                <div className="vd-skel vd-skel--title" />
+                                <div className="vd-skel vd-skel--sub" />
+                            </div>
+                            <div className="vd-skel vd-skel--action" />
                         </div>
-                        <div className="vd-skel vd-skel--tabs" />
-                        <div className="vd-skel-list">
+                        <div className="vd-skel vd-skel--tabs" aria-hidden="true" />
+                        <div className="vd-skel-list" aria-hidden="true">
                             <div className="vd-skel vd-skel--row" />
                             <div className="vd-skel vd-skel--row" />
-                            <div className="vd-skel vd-skel--row" />
+                            <div className="vd-skel vd-skel--callout" />
                         </div>
                     </div>
                 </main>
@@ -480,9 +453,11 @@ export default function Dashboard() {
     if (!user) {
         return (
             <div className="vd vd--auth">
-                <header className="vd-auth-nav">
-                    <Brand />
-                    <ThemeButton theme={theme} onToggle={toggleTheme} />
+                <header className="cobalt-nav vd-nav">
+                    <div className="cobalt-nav-inner vd-nav-inner">
+                        <Brand />
+                        <ThemeButton theme={theme} onToggle={toggleTheme} />
+                    </div>
                 </header>
                 <LoginForm onSuccess={checkAuth} />
                 <p className="vd-auth-foot">© 2026 VoltEdge</p>
@@ -495,109 +470,66 @@ export default function Dashboard() {
         : user.email.split('@')[0] || 'Account';
     const displayEmail = user.email;
     const avatarUrl = isTelegram && tgUser?.photo_url ? tgUser.photo_url : undefined;
-    const memberSince = new Date(user.created_at).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-    });
 
     return (
         <div className={`vd ${isTelegram ? 'is-telegram' : ''}`}>
-            <TopBar
-                theme={theme}
-                onToggleTheme={toggleTheme}
-                name={displayName}
-                email={displayEmail}
-                avatarUrl={avatarUrl}
-                onSignOut={handleLogout}
-            />
+            <TopBar />
 
             <main id="main-content" tabIndex={-1} className="vd-main">
-                <div className="vd-shell">
+                <div className="cobalt-wrap vd-shell">
                     <section className="vd-pagehead">
-                        <div className="vd-identity">
-                            <div className="vd-avatar vd-avatar--lg">
-                                {avatarUrl ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={avatarUrl} alt="" />
-                                ) : (
-                                    <span>{(displayName || 'A').charAt(0).toUpperCase()}</span>
-                                )}
-                            </div>
-                            <div>
-                                <span className="vd-eyebrow">
-                                    Developer console
-                                </span>
-                                <h1>API workspace</h1>
-                                <p>
-                                    <span className="vd-account-email">{displayEmail}</span>
-                                    <span className="vd-role">{isTelegram ? 'Telegram' : user.role || 'User'}</span>
-                                </p>
-                            </div>
+                        <div>
+                            <h1>Developer workspace</h1>
+                            <p>Manage the credentials and endpoints your integrations use.</p>
                         </div>
-
-                        <dl className="vd-stats">
-                            <div className="vd-stat">
-                                <dt>API keys</dt>
-                                <dd>{apiKeys.length}</dd>
-                            </div>
-                            <div className="vd-stat">
-                                <dt>Webhooks</dt>
-                                <dd>{webhooks.length}</dd>
-                            </div>
-                            <div className="vd-stat">
-                                <dt>Member since</dt>
-                                <dd className="vd-stat-date">{memberSince}</dd>
-                            </div>
-                        </dl>
+                        {activeTab !== 'settings' && (
+                            <button
+                                type="button"
+                                className="vd-btn vd-btn--primary vd-page-action"
+                                onClick={activeTab === 'keys' ? () => setShowCreateKey(true) : () => setShowCreateWebhook(true)}
+                            >
+                                {activeTab === 'keys' ? 'Create API key' : 'Create webhook'}
+                            </button>
+                        )}
                     </section>
 
-                    <div className="vd-workspace">
-                    <div className="vd-toolbar">
-                        <div className="vd-tabs" role="tablist" aria-label="Dashboard sections" aria-orientation={tabOrientation} onKeyDown={handleTabKeyDown}>
-                            <button
-                                type="button"
-                                role="tab"
-                                id="vd-tab-keys"
-                                aria-selected={activeTab === 'keys'}
-                                tabIndex={activeTab === 'keys' ? 0 : -1}
-                                aria-controls="vd-panel-keys"
-                                className={`vd-tab ${activeTab === 'keys' ? 'is-active' : ''}`}
-                                onClick={() => setActiveTab('keys')}
-                            >
-                                <Key size={14} aria-hidden="true" />
-                                <span>API keys</span>
-                                <span className="vd-tab-count">{apiKeys.length}</span>
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                id="vd-tab-webhooks"
-                                aria-selected={activeTab === 'webhooks'}
-                                tabIndex={activeTab === 'webhooks' ? 0 : -1}
-                                aria-controls="vd-panel-webhooks"
-                                className={`vd-tab ${activeTab === 'webhooks' ? 'is-active' : ''}`}
-                                onClick={() => setActiveTab('webhooks')}
-                            >
-                                <WebhookIcon size={14} aria-hidden="true" />
-                                <span>Webhooks</span>
-                                <span className="vd-tab-count">{webhooks.length}</span>
-                            </button>
-                            <button
-                                type="button"
-                                role="tab"
-                                id="vd-tab-settings"
-                                aria-selected={activeTab === 'settings'}
-                                tabIndex={activeTab === 'settings' ? 0 : -1}
-                                aria-controls="vd-panel-settings"
-                                className={`vd-tab ${activeTab === 'settings' ? 'is-active' : ''}`}
-                                onClick={() => setActiveTab('settings')}
-                            >
-                                <Settings size={14} aria-hidden="true" />
-                                <span>Settings</span>
-                            </button>
-                        </div>
-                        <span className="vd-toolbar-note">Scoped to your account</span>
+                    <div className="vd-tabs" role="tablist" aria-label="Dashboard sections" aria-orientation="horizontal" onKeyDown={handleTabKeyDown}>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="vd-tab-keys"
+                            aria-selected={activeTab === 'keys'}
+                            tabIndex={activeTab === 'keys' ? 0 : -1}
+                            aria-controls="vd-panel-keys"
+                            className={`vd-tab ${activeTab === 'keys' ? 'is-active' : ''}`}
+                            onClick={() => setActiveTab('keys')}
+                        >
+                            API keys
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="vd-tab-webhooks"
+                            aria-selected={activeTab === 'webhooks'}
+                            tabIndex={activeTab === 'webhooks' ? 0 : -1}
+                            aria-controls="vd-panel-webhooks"
+                            className={`vd-tab ${activeTab === 'webhooks' ? 'is-active' : ''}`}
+                            onClick={() => setActiveTab('webhooks')}
+                        >
+                            Webhooks
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="vd-tab-settings"
+                            aria-selected={activeTab === 'settings'}
+                            tabIndex={activeTab === 'settings' ? 0 : -1}
+                            aria-controls="vd-panel-settings"
+                            className={`vd-tab ${activeTab === 'settings' ? 'is-active' : ''}`}
+                            onClick={() => setActiveTab('settings')}
+                        >
+                            Settings
+                        </button>
                     </div>
 
                     {(['keys', 'webhooks', 'settings'] as const).map((panelTab) => (
@@ -614,18 +546,8 @@ export default function Dashboard() {
                             {activeTab === 'keys' && (
                                 <section className="vd-sec">
                                     <div className="vd-sec-head">
-                                        <div>
-                                            <h2>API keys</h2>
-                                            <p>Create credentials, review rate limits, and revoke access.</p>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="vd-btn vd-btn--primary"
-                                            onClick={() => setShowCreateKey(true)}
-                                        >
-                                            <Plus size={15} aria-hidden="true" />
-                                            Create API key
-                                        </button>
+                                        <h2>API keys</h2>
+                                        <span className="vd-section-note">{apiKeys.length} {apiKeys.length === 1 ? 'record' : 'records'}</span>
                                     </div>
 
                                     <AnimatePresence>
@@ -745,14 +667,10 @@ export default function Dashboard() {
                                         <ul className="vd-list">
                                             {apiKeys.map((key) => (
                                                 <li key={key.id}>
-                                                    <article className={`vd-row ${!key.is_active ? 'is-muted' : ''}`}>
-                                                        <span className="vd-row-icon">
-                                                            <Key size={16} aria-hidden="true" />
-                                                        </span>
+                                                    <article className={`vd-row vd-row--key ${!key.is_active ? 'is-muted' : ''}`}>
                                                         <div className="vd-row-main">
                                                             <div className="vd-row-title">
                                                                 <h3>{key.name}</h3>
-                                                                <span className="vd-tag">ID: {key.id.slice(0, 8)}</span>
                                                                 {!key.is_active && (
                                                                     <span className="vd-pill vd-pill--danger">Revoked</span>
                                                                 )}
@@ -761,11 +679,12 @@ export default function Dashboard() {
                                                                 <code>
                                                                     {key.prefix}
                                                                     <span className="vd-keymask-dots" aria-hidden="true">
-                                                                        ••••••••••••••••
+                                                                        ••••••
                                                                     </span>
                                                                 </code>
                                                             </div>
                                                             <div className="vd-meta">
+                                                                <span>ID: <b>{key.id.slice(0, 8)}</b></span>
                                                                 <span>
                                                                     Rate limit <b>{key.rate_limit}/min</b>
                                                                 </span>
@@ -793,12 +712,12 @@ export default function Dashboard() {
                                                             </button>
                                                             <button
                                                                 type="button"
-                                                                className="vd-mini vd-mini--danger"
+                                                                className="vd-text-btn vd-text-btn--danger"
                                                                 onClick={() => deleteApiKey(key.id)}
                                                                 aria-label={`Revoke ${key.name}`}
                                                                 title="Revoke key"
                                                             >
-                                                                <Trash2 size={15} aria-hidden="true" />
+                                                                Revoke
                                                             </button>
                                                         </div>
                                                     </article>
@@ -806,24 +725,19 @@ export default function Dashboard() {
                                             ))}
                                         </ul>
                                     )}
+
+                                    <aside className="vd-guide" aria-labelledby="vd-key-guide-title">
+                                        <h3 id="vd-key-guide-title">Use your key in a request</h3>
+                                        <code>X-API-Key: px_your_key</code>
+                                    </aside>
                                 </section>
                             )}
 
                             {activeTab === 'webhooks' && (
                                 <section className="vd-sec">
                                     <div className="vd-sec-head">
-                                        <div>
-                                            <h2>Webhooks</h2>
-                                            <p>Configure endpoints for media upload and delete events.</p>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="vd-btn vd-btn--primary"
-                                            onClick={() => setShowCreateWebhook(true)}
-                                        >
-                                            <Plus size={15} aria-hidden="true" />
-                                            Create webhook
-                                        </button>
+                                        <h2>Webhooks</h2>
+                                        <span className="vd-section-note">{webhooks.length} {webhooks.length === 1 ? 'endpoint' : 'endpoints'}</span>
                                     </div>
 
                                     {showCreateWebhook && (
@@ -974,19 +888,26 @@ export default function Dashboard() {
                                             ))}
                                         </ul>
                                     )}
+
+                                    <aside className="vd-guide" aria-labelledby="vd-webhook-guide-title">
+                                        <h3 id="vd-webhook-guide-title">Verify your integration</h3>
+                                        <p>A dispatched test does not confirm delivery. Check your server logs to verify it arrived.</p>
+                                    </aside>
                                 </section>
                             )}
 
                             {activeTab === 'settings' && (
                                 <section className="vd-sec">
                                     <div className="vd-sec-head">
-                                        <div>
-                                            <h2>Settings</h2>
-                                            <p>Account details for the current session.</p>
-                                        </div>
+                                        <h2>Settings</h2>
+                                        <span className="vd-section-note">Account details</span>
                                     </div>
 
                                     <dl className="vd-panel">
+                                        <div className="vd-def">
+                                            <dt className="vd-def-label">Account type</dt>
+                                            <dd className="vd-def-value">{isTelegram ? 'Telegram' : user.role || 'User'}</dd>
+                                        </div>
                                         <div className="vd-def">
                                             <dt className="vd-def-label">Account email</dt>
                                             <dd className="vd-def-value">
@@ -1049,41 +970,30 @@ export default function Dashboard() {
                         </div>
                     ))}
 
-                    <aside className="vd-guide" aria-label="Workspace guidance">
-                        <span className="vd-eyebrow">{activeTab === 'keys' ? 'Credential guide' : activeTab === 'webhooks' ? 'Endpoint guide' : 'Account guide'}</span>
-                        <h2>{activeTab === 'keys' ? 'Keep access intentional.' : activeTab === 'webhooks' ? 'Verify your integration.' : 'Your account record.'}</h2>
-                        <p>{activeTab === 'keys'
-                            ? 'Use a separate key for each application so you can revoke access independently.'
-                            : activeTab === 'webhooks'
-                                ? 'Choose the events your endpoint needs, then send a test request.'
-                                : 'Your account ID identifies this workspace. Copy it from the account details when needed.'}</p>
-                        <div className="vd-guide-note">
-                            <h3>{activeTab === 'keys' ? 'Shown once' : activeTab === 'webhooks' ? 'Check your server logs' : 'Session access'}</h3>
-                            <p>{activeTab === 'keys'
-                                ? 'Copy a new key before dismissing it. Existing keys show only their prefix.'
-                                : activeTab === 'webhooks'
-                                    ? 'A dispatched test does not confirm delivery. Check the receiving endpoint to verify it arrived.'
-                                    : 'Signing out ends this browser session. It does not revoke your API keys.'}</p>
-                        </div>
-                        <Link href="/docs" className="vd-guide-link">Read API documentation <span aria-hidden="true">↗</span></Link>
-                    </aside>
-                    </div>
-
-                    <footer className="vd-footer">
-                        <div className="vd-footer-left">
-                            <span>© 2026 VoltEdge</span>
-                        </div>
-                        <nav className="vd-footer-links" aria-label="Footer">
-                            <Link href="/">Home</Link>
-                            <Link href="/docs">Docs</Link>
-                            <Link href="/dashboard">Dashboard</Link>
-                            <a href="https://github.com/taslim19/CoreEdge" target="_blank" rel="noreferrer">
-                                GitHub
-                            </a>
-                        </nav>
-                    </footer>
                 </div>
             </main>
+
+            <footer className="cobalt-wrap vd-shell vd-footer">
+                <AccountControls
+                    theme={theme}
+                    onToggleTheme={toggleTheme}
+                    name={displayName}
+                    email={displayEmail}
+                    avatarUrl={avatarUrl}
+                    onSignOut={handleLogout}
+                />
+                <div className="vd-footer-links-row">
+                    <span>© 2026 VoltEdge</span>
+                    <nav className="vd-footer-links" aria-label="Footer">
+                        <Link href="/">Home</Link>
+                        <Link href="/docs">Docs</Link>
+                        <Link href="/dashboard">Dashboard</Link>
+                        <a href="https://github.com/taslim19/CoreEdge" target="_blank" rel="noreferrer">
+                            GitHub
+                        </a>
+                    </nav>
+                </div>
+            </footer>
 
             <div className="vd-toast-wrap">
                 <AnimatePresence>

@@ -1,0 +1,162 @@
+/* Shared Cobalt Relay palette, typography and navigation. */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('/fonts/SpaceGrotesk-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('/fonts/IBMPlexMono-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --cobalt-paper: #f4f2ec;
+  --cobalt-white: #fffdf9;
+  --cobalt-ink: #181d2a;
+  --cobalt-muted: #50586b;
+  --cobalt-rule: #c8c9cf;
+  --cobalt-blue: #173ad4;
+  --cobalt-light: #e8edff;
+  --cobalt-night: #151f39;
+  --cobalt-milk: #fff;
+  --cobalt-code: #dde8ff;
+  --cobalt-soft: #cdd8ff;
+  --cobalt-red: #9c323f;
+  --cobalt-good: #236047;
+  --cobalt-band: #173ad4;
+  --cobalt-on-blue: #fff;
+  --cobalt-width: 1080px;
+  --cobalt-gutter: clamp(18px, 3.7vw, 44px);
+  --cobalt-radius: 6px;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  --cobalt-paper: #101525;
+  --cobalt-white: #192238;
+  --cobalt-ink: #edf1fd;
+  --cobalt-muted: #b2bed9;
+  --cobalt-rule: #43516f;
+  --cobalt-blue: #a9bfff;
+  --cobalt-light: #23345d;
+  --cobalt-red: #ffafb9;
+  --cobalt-good: #9be1bc;
+  --cobalt-band: #1b38bd;
+  --cobalt-on-blue: #101525;
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--cobalt-paper);
+  color: var(--cobalt-ink);
+}
+
+.cobalt-wrap {
+  width: min(100%, var(--cobalt-width));
+  margin-inline: auto;
+  padding-inline: var(--cobalt-gutter);
+}
+
+.cobalt-nav {
+  background: var(--cobalt-paper);
+  border-bottom: 1px solid var(--cobalt-rule);
+  color: var(--cobalt-ink);
+}
+
+.cobalt-nav-inner {
+  width: min(100%, var(--cobalt-width));
+  margin-inline: auto;
+  padding: 13px var(--cobalt-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.cobalt-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cobalt-ink);
+  font: 700 clamp(20px, 2.5vw, 27px)/1.1 var(--font-display);
+  letter-spacing: -.035em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cobalt-brand::before {
+  content: '';
+  flex: 0 0 8px;
+  width: 8px;
+  height: 19px;
+  background: var(--cobalt-blue);
+}
+
+.cobalt-nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.35vw, 30px);
+}
+
+.cobalt-nav-links a {
+  color: var(--cobalt-muted);
+  font: 600 13px/1.35 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cobalt-nav-links a:is(:hover, [aria-current='page']) {
+  color: var(--cobalt-blue);
+}
+
+.cobalt-theme {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--cobalt-muted);
+  background: transparent;
+  border: 1px solid var(--cobalt-rule);
+  border-radius: var(--cobalt-radius);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cobalt-theme:hover { color: var(--cobalt-blue); }
+
+:where(.ve, .vd, .docs) :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: var(--cobalt-blue);
+}
+
+.skip-link {
+  background: var(--cobalt-blue);
+  color: var(--cobalt-on-blue);
+}
+
+@media (max-width: 440px) {
+  .cobalt-nav-inner { gap: 9px; padding: 12px 12px; }
+  .cobalt-nav-links { gap: 10px; }
+  .cobalt-nav-links a { font-size: 12px; }
+}
+
+@media (forced-colors: active) {
+  .cobalt-brand::before { background: LinkText; }
+}

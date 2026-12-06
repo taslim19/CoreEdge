@@ -68,6 +68,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Uploads v2',
         items: [
             { href: '#v2-upload', label: '/api/v2/upload', method: 'POST' },
+            { href: '#v2-upload-details', label: 'Multipart upload details' },
             { href: '#v2-upload-init', label: '/api/v2/upload/init', method: 'POST' },
             { href: '#v2-upload-complete', label: '/api/v2/upload/complete', method: 'POST' },
         ],
@@ -77,6 +78,8 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'API keys',
         items: [
             { href: '#api-keys', label: 'List and create', method: 'GET' },
+            { href: '#api-keys-list', label: 'List API keys', method: 'GET' },
+            { href: '#create-key', label: 'Create an API key', method: 'POST' },
             { href: '#revoke-key', label: 'Revoke a key', method: 'DELETE' },
         ],
     },
@@ -85,6 +88,8 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Webhooks',
         items: [
             { href: '#webhooks', label: 'Overview', method: 'POST' },
+            { href: '#webhooks-list', label: 'List webhooks', method: 'GET' },
+            { href: '#create-webhook', label: 'Create a webhook', method: 'POST' },
             { href: '#webhook-payload', label: 'Payload' },
             { href: '#telegram-bot', label: 'Telegram bot' },
             { href: '#sdk', label: 'SDKs' },
@@ -104,31 +109,12 @@ const SPY_IDS: string[] = Array.from(
     new Set(NAV_GROUPS.flatMap((group) => [group.id, ...group.items.map((item) => item.href.slice(1))]))
 );
 
-type TocItem = { id: string; label: string; group: string; sub?: boolean };
-
-const TOC: TocItem[] = [
-    { id: 'getting-started', label: 'Getting started', group: 'Getting started' },
-    { id: 'authentication', label: 'Authentication', group: 'Authentication' },
-    { id: 'auth-keys', label: 'Credentials', group: 'Authentication', sub: true },
-    { id: 'rate-limits', label: 'Rate limits', group: 'Authentication', sub: true },
-    { id: 'quick-start', label: 'Quick start', group: 'Authentication', sub: true },
-    { id: 'uploads-v1', label: 'Uploads v1', group: 'Uploads v1' },
-    { id: 'upload', label: 'POST /api/v1/upload', group: 'Uploads v1', sub: true },
-    { id: 'upload-init', label: 'POST /upload/init', group: 'Uploads v1', sub: true },
-    { id: 'upload-complete', label: 'POST /upload/complete', group: 'Uploads v1', sub: true },
-    { id: 'info', label: 'GET /api/v1/info/[id]', group: 'Uploads v1', sub: true },
-    { id: 'uploads-v2', label: 'Uploads v2', group: 'Uploads v2' },
-    { id: 'v2-upload', label: 'POST /api/v2/upload', group: 'Uploads v2', sub: true },
-    { id: 'v2-upload-init', label: 'POST /upload/init', group: 'Uploads v2', sub: true },
-    { id: 'v2-upload-complete', label: 'POST /upload/complete', group: 'Uploads v2', sub: true },
-    { id: 'api-keys', label: 'API keys', group: 'API keys' },
-    { id: 'revoke-key', label: 'Revoke a key', group: 'API keys', sub: true },
-    { id: 'webhooks', label: 'Webhooks', group: 'Webhooks' },
-    { id: 'webhook-payload', label: 'Payload', group: 'Webhooks', sub: true },
-    { id: 'telegram-bot', label: 'Telegram bot', group: 'Webhooks', sub: true },
-    { id: 'sdk', label: 'SDKs', group: 'Webhooks', sub: true },
-    { id: 'errors', label: 'Errors', group: 'Errors' },
-    { id: 'error-codes', label: 'Status codes', group: 'Errors', sub: true },
+const INDEX_SHORTCUTS: NavItem[] = [
+    { href: '#authentication', label: 'Authentication' },
+    { href: '#v2-upload', label: 'Upload a file' },
+    { href: '#v2-upload-init', label: 'Large uploads' },
+    { href: '#api-keys', label: 'API keys' },
+    { href: '#webhooks', label: 'Webhooks' },
 ];
 
 function MethodBadge({ method }: { method: HttpMethod }) {
@@ -244,14 +230,14 @@ export default function Docs() {
     }, []);
     const [baseUrl, setBaseUrl] = useState('');
     const [activeLang, setActiveLang] = useState<Language>('bash');
-    const [activeSection, setActiveSection] = useState('getting-started');
-    const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+    const [activeSection, setActiveSection] = useState('v2-upload');
+    const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
     useEffect(() => {
         setBaseUrl(window.location.origin);
 
-        const savedTheme = localStorage.getItem('voltedge_theme') as 'dark' | 'light' | null;
-        const initialTheme = savedTheme || 'dark';
+        const savedTheme = localStorage.getItem('voltedge_theme');
+        const initialTheme = savedTheme === 'dark' ? 'dark' : 'light';
         setTheme(initialTheme);
         document.documentElement.setAttribute('data-theme', initialTheme);
     }, []);
@@ -259,12 +245,16 @@ export default function Docs() {
     useEffect(() => {
         const onScroll = () => {
             const threshold = window.scrollY + 132;
-            let current = SPY_IDS[0];
+            let current = 'v2-upload';
+            let closestTop = -Infinity;
             for (const id of SPY_IDS) {
                 const element = document.getElementById(id);
                 if (!element) continue;
                 const top = element.getBoundingClientRect().top + window.scrollY;
-                if (top <= threshold) current = id;
+                if (top <= threshold && top >= closestTop) {
+                    current = id;
+                    closestTop = top;
+                }
             }
             setActiveSection(current);
         };
@@ -450,8 +440,12 @@ func main() {
         (group) => group.id === activeSection || group.items.some((item) => item.href === `#${activeSection}`)
     );
     const activeGroupIndex = activeGroup ? NAV_GROUPS.indexOf(activeGroup) : 0;
-    const previousGroup = activeGroupIndex > 0 ? NAV_GROUPS[activeGroupIndex - 1] : null;
-    const nextGroup = activeGroupIndex < NAV_GROUPS.length - 1 ? NAV_GROUPS[activeGroupIndex + 1] : null;
+    const previousGroup = activeSection !== 'v2-upload' && activeGroupIndex > 0
+        ? NAV_GROUPS[activeGroupIndex - 1]
+        : null;
+    const nextGroup = activeSection === 'v2-upload'
+        ? NAV_GROUPS[0]
+        : NAV_GROUPS[activeGroupIndex + 1];
     const activeSnippet = snippets[activeLang];
     const activeV2Snippet = v2Snippets[activeLang];
 
@@ -464,91 +458,152 @@ func main() {
                     if (copyTrigger.current?.isConnected) copyTrigger.current.focus({ preventScroll: true });
                 }}>Dismiss</button>}
             </div>
-            <header className="docs-topbar">
-                <div className="docs-topbar-inner">
-                    <Link href="/" className="docs-brand">
-                        <span className="docs-wordmark">VoltEdge</span>
-                    </Link>
-                    <span className="docs-topbar-tag">API Reference</span>
-
-                    <nav className="docs-toplinks" aria-label="Primary">
+            <header className="cobalt-nav">
+                <div className="cobalt-wrap cobalt-nav-inner">
+                    <Link href="/" className="cobalt-brand">VoltEdge</Link>
+                    <nav className="cobalt-nav-links" aria-label="Primary">
+                        <Link href="/">Upload</Link>
                         <Link href="/dashboard">Dashboard</Link>
                         <Link href="/docs" className="is-active" aria-current="page">
                             Docs
                         </Link>
                     </nav>
 
-                    <div className="docs-topbar-actions">
-                        <button
-                            type="button"
-                            className="docs-theme-btn"
-                            onClick={toggleTheme}
-                            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                        >
-                            {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        className="cobalt-theme"
+                        onClick={toggleTheme}
+                        aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                    >
+                        {theme === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+                    </button>
                 </div>
             </header>
 
-            <div className="docs-shell">
-                <aside className="docs-sidebar" aria-label="Documentation">
-                    {NAV_GROUPS.map((group) => (
-                        <div className="docs-nav-group" key={group.id}>
-                            <p className="docs-nav-label">{group.label}</p>
-                            {group.items.map((item, index) => {
-                                const isActive =
-                                    activeSection === item.href.slice(1) ||
-                                    (activeSection === group.id && index === 0);
-                                return (
-                                    <a
-                                        key={item.href}
-                                        href={item.href}
-                                        className={`docs-nav-link${isActive ? ' is-active' : ''}`}
-                                        aria-current={isActive ? 'true' : undefined}
-                                    >
-                                        {item.method ? (
-                                            <span className={`docs-nav-method docs-nav-method--${item.method.toLowerCase()}`}>
-                                                {item.method}
-                                            </span>
-                                        ) : null}
-                                        <span className="docs-nav-text">{item.label}</span>
-                                    </a>
-                                );
-                            })}
-                        </div>
-                    ))}
-
-                    <div className="docs-sidebar-card">
-                        <b>API v2 beta</b>
-                        <p>Keys, JWT sessions, direct R2 uploads and webhooks are available today.</p>
-                        <Link href="/dashboard">Open dashboard</Link>
+            <div className="cobalt-wrap docs-shell">
+                <nav className="docs-index" aria-label="API reference">
+                    <p className="docs-index-title">API reference</p>
+                    <div className="docs-index-shortcuts">
+                        {INDEX_SHORTCUTS.map((item) => (
+                            <a
+                                key={item.href}
+                                href={item.href}
+                                aria-current={activeSection === item.href.slice(1) ? 'location' : undefined}
+                            >
+                                {item.label}
+                            </a>
+                        ))}
                     </div>
-                </aside>
-
-                <main className="docs-main" id="main-content" tabIndex={-1}>
-                    <details className="docs-mobile-index">
-                        <summary>Browse API reference <span>Sections and endpoints</span></summary>
-                        <nav aria-label="Mobile documentation index">
+                    <details className="docs-index-details">
+                        <summary>Browse endpoints</summary>
+                        <div className="docs-index-groups">
                             {NAV_GROUPS.map((group) => (
-                                <div key={group.id}>
-                                    <a className="docs-mobile-group" href={`#${group.id}`}>{group.label}</a>
+                                <div className="docs-nav-group" key={group.id}>
+                                    <a
+                                        className="docs-nav-label"
+                                        href={`#${group.id}`}
+                                        aria-current={activeSection === group.id && !group.items.some((item) => item.href === `#${group.id}`) ? 'location' : undefined}
+                                    >
+                                        {group.label}
+                                    </a>
                                     {group.items.map((item) => (
-                                        <a key={item.href} href={item.href}>
+                                        <a
+                                            key={item.href}
+                                            href={item.href}
+                                            className="docs-nav-link"
+                                            aria-current={activeSection === item.href.slice(1) ? 'location' : undefined}
+                                        >
                                             {item.method ? <MethodBadge method={item.method} /> : null}
-                                            {item.label}
+                                            <span>{item.label}</span>
                                         </a>
                                     ))}
                                 </div>
                             ))}
-                        </nav>
+                        </div>
+                        <div className="docs-sidebar-card">
+                            <b>API v2 beta</b>
+                            <p>Keys, JWT sessions, direct R2 uploads and webhooks are available today.</p>
+                            <Link href="/dashboard">Open dashboard</Link>
+                        </div>
                     </details>
+                </nav>
+
+                <main className="docs-main" id="main-content" tabIndex={-1}>
+                    <article className="docs-feature" id="v2-upload" aria-labelledby="docs-upload-title">
+                        <div className="docs-feature-article">
+                            <p className="docs-feature-path"><code>POST /api/v2/upload</code></p>
+                            <h1 id="docs-upload-title">Upload a file <Anchor id="v2-upload" label="Upload a file" /></h1>
+                            <p className="docs-feature-lead">
+                                Send a file as multipart form data. Authenticate with an API key for higher limits.
+                            </p>
+                            <div className="docs-fields">
+                                <h2>Request fields</h2>
+                                <dl>
+                                    <dt><code>file</code></dt>
+                                    <dd>Required · Media file</dd>
+                                    <dt><code>customId</code></dt>
+                                    <dd>Optional · Custom link name</dd>
+                                </dl>
+                                <a href="#v2-upload-details">Full upload details <ArrowRight size={14} aria-hidden="true" /></a>
+                            </div>
+                        </div>
+                        <section className="docs-rail" aria-label="Upload request and response examples">
+                            <div className="docs-code">
+                                <div className="docs-code-head">
+                                    <span className="docs-code-label">Request / {activeLang === 'bash' ? 'cURL' : activeLang === 'javascript' ? 'JavaScript' : activeLang === 'python' ? 'Python' : 'Go'}</span>
+                                    <button
+                                        type="button"
+                                        className={`docs-copy${copied === 'v2-upload-snippet' ? ' is-copied' : ''}`}
+                                        onClick={() => copyCode(activeV2Snippet, 'v2-upload-snippet')}
+                                        aria-label="Copy request example"
+                                    >
+                                        {copied === 'v2-upload-snippet' ? 'Copied' : 'Copy'}
+                                    </button>
+                                </div>
+                                <div className="docs-tabs" role="tablist" aria-label="API v2 code examples" onKeyDown={handleTabKeyDown}>
+                                    {LANGUAGES.map((lang) => (
+                                        <button
+                                            key={lang}
+                                            type="button"
+                                            role="tab"
+                                            id={`${v2TabsId}-tab-${lang}`}
+                                            aria-controls={`${v2TabsId}-panel-${lang}`}
+                                            tabIndex={activeLang === lang ? 0 : -1}
+                                            aria-selected={activeLang === lang}
+                                            className={activeLang === lang ? 'is-active' : undefined}
+                                            onClick={() => setActiveLang(lang)}
+                                        >
+                                            {lang.toUpperCase()}
+                                        </button>
+                                    ))}
+                                </div>
+                                {LANGUAGES.map((lang) => (
+                                    <pre
+                                        key={lang}
+                                        id={`${v2TabsId}-panel-${lang}`}
+                                        role="tabpanel"
+                                        aria-labelledby={`${v2TabsId}-tab-${lang}`}
+                                        tabIndex={0}
+                                        hidden={activeLang !== lang}
+                                    >
+                                        <code>{v2Snippets[lang]}</code>
+                                    </pre>
+                                ))}
+                            </div>
+
+                            <CodeBlock
+                                id="v2-upload-response"
+                                label="Example response"
+                                code={v2ResponseExample}
+                                copied={copied}
+                                onCopy={copyCode}
+                            />
+                        </section>
+                    </article>
+
                     <header className="docs-hero">
-                        <span className="docs-eyebrow">
-                            <span className="docs-dot" aria-hidden="true" />
-                            VoltEdge API
-                        </span>
-                        <h1>VoltEdge API reference</h1>
+                        <span className="docs-eyebrow">VoltEdge API</span>
+                        <h2>VoltEdge API reference</h2>
                         <p className="docs-hero-lead">
                             The complete reference for VoltEdge developers. Upload and manage images, GIFs, and
                             videos through a <strong>REST API</strong> backed by Telegram edge storage.
@@ -1127,9 +1182,9 @@ func main() {
                             general availability.
                         </Callout>
 
-                        <h3 className="docs-h3" id="v2-upload">
-                            Upload a file
-                            <Anchor id="v2-upload" label="Upload a file" />
+                        <h3 className="docs-h3" id="v2-upload-details">
+                            Multipart upload details
+                            <Anchor id="v2-upload-details" label="Multipart upload details" />
                         </h3>
                         <Endpoint
                             method="POST"
@@ -1166,61 +1221,6 @@ func main() {
                                 </tbody>
                             </table>
                         </div>
-
-                        <div className="docs-code">
-                            <div className="docs-code-head">
-                                <div className="docs-tabs" role="tablist" aria-label="API v2 code examples" onKeyDown={handleTabKeyDown}>
-                                    {LANGUAGES.map((lang) => (
-                                        <button
-                                            key={lang}
-                                            type="button"
-                                            role="tab"
-                                            id={`${v2TabsId}-tab-${lang}`}
-                                            aria-controls={`${v2TabsId}-panel-${lang}`}
-                                            tabIndex={activeLang === lang ? 0 : -1}
-                                            aria-selected={activeLang === lang}
-                                            className={activeLang === lang ? 'is-active' : undefined}
-                                            onClick={() => setActiveLang(lang)}
-                                        >
-                                            {lang.toUpperCase()}
-                                        </button>
-                                    ))}
-                                </div>
-                                <button
-                                    type="button"
-                                    className={`docs-copy${copied === 'v2-upload-snippet' ? ' is-copied' : ''}`}
-                                    onClick={() => copyCode(activeV2Snippet, 'v2-upload-snippet')}
-                                    aria-label="Copy code"
-                                >
-                                    {copied === 'v2-upload-snippet' ? (
-                                        <Check size={12} aria-hidden="true" />
-                                    ) : (
-                                        <Copy size={12} aria-hidden="true" />
-                                    )}
-                                    {copied === 'v2-upload-snippet' ? 'Copied' : 'Copy'}
-                                </button>
-                            </div>
-                            {LANGUAGES.map((lang) => (
-                                <pre
-                                    key={lang}
-                                    id={`${v2TabsId}-panel-${lang}`}
-                                    role="tabpanel"
-                                    aria-labelledby={`${v2TabsId}-tab-${lang}`}
-                                    tabIndex={0}
-                                    hidden={activeLang !== lang}
-                                >
-                                    <code>{v2Snippets[lang]}</code>
-                                </pre>
-                            ))}
-                        </div>
-
-                        <CodeBlock
-                            id="v2-upload-response"
-                            label="JSON response"
-                            code={v2ResponseExample}
-                            copied={copied}
-                            onCopy={copyCode}
-                        />
 
                         <h3 className="docs-h3" id="v2-upload-init">
                             Initialize a direct upload
@@ -1705,23 +1705,6 @@ func main() {
                     </div>
                 </main>
 
-                <aside className="docs-toc" aria-label="On this page">
-                    <p className="docs-toc-label">On this page</p>
-                    {TOC.map((item) => {
-                        const isActive = item.sub
-                            ? activeSection === item.id
-                            : activeGroup?.label === item.group;
-                        return (
-                            <a
-                                key={item.id}
-                                href={`#${item.id}`}
-                                className={`${item.sub ? 'docs-toc-sub' : ''}${isActive ? ' is-active' : ''}`.trim()}
-                            >
-                                {item.label}
-                            </a>
-                        );
-                    })}
-                </aside>
             </div>
         </div>
     );
