@@ -135,7 +135,7 @@ html[data-theme='dark'] .vd {
 .vd .vd-text-btn { padding-inline: 3px; font-size: 13px; }
 .vd :is(.vd-btn--ghost, .vd-social-btn, .vd-mini, .vd-icon-btn, .vd-theme):not(:disabled):hover { border-color: var(--vd-line); background: var(--vd-tint); }
 .vd :is(.vd-mini--danger, .vd-text-btn--danger):not(:disabled):hover { background: var(--vd-danger-tint); }
-.vd :is(.vd-btn, .vd-mini, .vd-icon-btn, .vd-theme) svg { flex: none; }
+.vd :is(.vd-btn, .vd-mini, .vd-icon-btn, .vd-theme, .vd-social-btn) svg { flex: none; }
 
 .vd .vd-input { display: grid; gap: 6px; min-width: 0; }
 .vd .vd-input > span, .vd .vd-event-fields legend { color: var(--vd-ink); font-size: 14px; font-weight: 600; }
