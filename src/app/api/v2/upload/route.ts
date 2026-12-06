@@ -3,6 +3,7 @@ import { uploadToTelegram, sendLog } from '@/lib/telegram';
 import { uploadToR2, isR2Configured } from '@/lib/r2';
 import { saveImage, generateId, rateLimit, getUserWebhooks, triggerWebhook } from '@/lib/db';
 import { authenticateRequest } from '@/lib/auth';
+import { hfWritesEnabled, HFUploadError, storeHFUpload } from '@/lib/hf-storage';
 
 export async function POST(req: NextRequest) {
     // Authenticate request (optional - supports both API key and JWT)
@@ -49,12 +50,17 @@ export async function POST(req: NextRequest) {
         });
     }
 
+    const headers = {
+        'X-RateLimit-Limit': (limit.limit ?? rateLimitValue).toString(),
+        'X-RateLimit-Remaining': (limit.remaining ?? 0).toString()
+    };
+    const useHF = hfWritesEnabled();
     try {
         const formData = await req.formData();
         const file = formData.get('file') as Blob;
         const customId = formData.get('customId') as string;
 
-        if (!file) {
+        if (!file || (useHF && !(file instanceof Blob))) {
             return NextResponse.json({
                 success: false,
                 error: { code: 'MISSING_FILE', message: 'No file provided in request' }
@@ -68,6 +74,45 @@ export async function POST(req: NextRequest) {
                 success: false,
                 error: { code: 'FILE_TOO_LARGE', message: 'File too large. Max size is 2GB.' }
             }, { status: 400 });
+        }
+
+        if (useHF) {
+            const { id, created_at, metadata, user_id } = await storeHFUpload(file, customId, 'v2', auth?.userId);
+            const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
+                (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
+            const publicUrl = `${baseUrl}/i/${id}`;
+
+            const authInfo = auth?.apiKey ? `API Key: ${auth.apiKey.prefix}...` : user_id ? `User: ${user_id}` : 'Anonymous';
+            await sendLog(`🌐 <b>New API v2 Upload (HF)</b>\n\n${authInfo}\nType: ${metadata.type}\nSize: ${(metadata.size / 1024 / 1024).toFixed(2)} MB\nLink: ${publicUrl}`)
+                .catch(() => console.error('HF v2 upload log failed'));
+
+            if (user_id) {
+                try {
+                    const webhooks = await getUserWebhooks(user_id);
+                    for (const webhook of webhooks) {
+                        await triggerWebhook(webhook, 'upload', {
+                            id,
+                            url: publicUrl,
+                            size: metadata.size,
+                            type: metadata.type,
+                            created_at
+                        }).catch(() => console.error('HF v2 upload webhook failed'));
+                    }
+                } catch {
+                    console.error('HF v2 upload webhook lookup failed');
+                }
+            }
+
+            return NextResponse.json({
+                success: true,
+                data: {
+                    id,
+                    url: publicUrl,
+                    direct_url: `${publicUrl}.jpg`,
+                    timestamp: created_at,
+                    authenticated: !!auth
+                }
+            }, { headers });
         }
 
         // 2. Generate ID
@@ -166,14 +211,21 @@ export async function POST(req: NextRequest) {
                 timestamp: record.created_at,
                 authenticated: !!auth
             }
-        }, {
-            headers: {
-                'X-RateLimit-Limit': (limit.limit ?? rateLimitValue).toString(),
-                'X-RateLimit-Remaining': (limit.remaining ?? 0).toString()
-            }
-        });
+        }, { headers });
 
     } catch (error: any) {
+        if (error instanceof HFUploadError) {
+            return NextResponse.json({
+                success: false,
+                error: { code: error.code, message: error.message }
+            }, { status: error.status });
+        }
+        if (useHF) {
+            return NextResponse.json({
+                success: false,
+                error: { code: 'INTERNAL_ERROR', message: 'Server processed request failed' }
+            }, { status: 500 });
+        }
         console.error('Upload API Error:', error);
         await sendLog(`❌ <b>API v2 Upload Error</b>\n\nError: ${error.message || error}`);
         return NextResponse.json({

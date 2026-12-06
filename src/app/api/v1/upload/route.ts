@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { uploadToTelegram, sendLog } from '@/lib/telegram';
 import { uploadToR2, isR2Configured } from '@/lib/r2';
 import { saveImage, generateId, rateLimit } from '@/lib/db';
+import { hfWritesEnabled, HFUploadError, storeHFUpload } from '@/lib/hf-storage';
 
 export async function POST(req: NextRequest) {
     const ip = req.headers.get('x-forwarded-for') || 'anonymous';
@@ -23,12 +24,13 @@ export async function POST(req: NextRequest) {
         });
     }
 
+    const useHF = hfWritesEnabled();
     try {
         const formData = await req.formData();
         const file = formData.get('file') as Blob;
         const customId = formData.get('customId') as string;
 
-        if (!file) {
+        if (!file || (useHF && !(file instanceof Blob))) {
             return NextResponse.json({
                 success: false,
                 error: { code: 'MISSING_FILE', message: 'No file provided in request' }
@@ -42,6 +44,21 @@ export async function POST(req: NextRequest) {
                 success: false,
                 error: { code: 'FILE_TOO_LARGE', message: 'File too large. Max size is 2GB.' }
             }, { status: 400 });
+        }
+
+        if (useHF) {
+            const { id, created_at, metadata } = await storeHFUpload(file, customId, 'v1');
+            const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
+                (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
+            const publicUrl = `${baseUrl}/i/${id}`;
+
+            await sendLog(`🌐 <b>New Web Upload (HF)</b>\n\nType: ${metadata.type}\nSize: ${(metadata.size / 1024 / 1024).toFixed(2)} MB\nLink: ${publicUrl}`)
+                .catch(() => console.error('HF v1 upload log failed'));
+
+            return NextResponse.json({
+                success: true,
+                data: { id, url: publicUrl, direct_url: `${publicUrl}.jpg`, timestamp: created_at }
+            });
         }
 
         // 2. Generate ID first
@@ -121,6 +138,18 @@ export async function POST(req: NextRequest) {
         });
 
     } catch (error: any) {
+        if (error instanceof HFUploadError) {
+            return NextResponse.json({
+                success: false,
+                error: { code: error.code, message: error.message }
+            }, { status: error.status });
+        }
+        if (useHF) {
+            return NextResponse.json({
+                success: false,
+                error: { code: 'INTERNAL_ERROR', message: 'Server processed request failed' }
+            }, { status: 500 });
+        }
         console.error('Upload API Error:', error);
         await sendLog(`❌ <b>Web Upload Error</b>\n\nError: ${error.message || error}`);
         return NextResponse.json({

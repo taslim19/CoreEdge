@@ -17,6 +17,18 @@ interface HistoryItem {
 
 const EXAMPLE_URL = 'https://voltedge.link/i/launch-reel';
 
+async function browserUploadSettings() {
+    try {
+        const response = await fetch('/api/v1/upload/init', { cache: 'no-store' });
+        const data = await response.json();
+        return data?.provider === 'hf' && Number.isSafeInteger(data.directThreshold) && data.directThreshold >= 0
+            ? data.directThreshold as number
+            : 10 * 1024 * 1024;
+    } catch {
+        return 10 * 1024 * 1024;
+    }
+}
+
 export default function Home() {
     const [isDragging, setIsDragging] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -128,11 +140,9 @@ export default function Home() {
         setResult(null);
         setShowQr(false);
 
-        const LARGE_FILE_THRESHOLD = 10 * 1024 * 1024;
-        const useDirectUpload = file.size > LARGE_FILE_THRESHOLD;
-
         try {
-            if (useDirectUpload) {
+            const directThreshold = await browserUploadSettings();
+            if (file.size > directThreshold) {
                 setUploadProgress(5);
                 const initResponse = await fetch('/api/v1/upload/init', {
                     method: 'POST',
@@ -150,7 +160,7 @@ export default function Home() {
                     throw new Error(initData.error?.message || 'Failed to initialize upload');
                 }
 
-                const { id, uploadUrl, publicUrl, objectKey } = initData.data;
+                const { id, uploadUrl, publicUrl, objectKey, provider, uploadToken } = initData.data;
 
                 setUploadProgress(10);
                 await new Promise<void>((resolve, reject) => {
@@ -158,6 +168,7 @@ export default function Home() {
 
                     xhr.open('PUT', uploadUrl, true);
                     xhr.setRequestHeader('Content-Type', file.type);
+                    if (provider === 'hf') xhr.setRequestHeader('If-None-Match', '*');
 
                     xhr.upload.onprogress = (event) => {
                         if (event.lengthComputable) {
@@ -189,7 +200,8 @@ export default function Home() {
                         objectKey,
                         fileSize: file.size,
                         contentType: file.type,
-                        storageUrl: publicUrl
+                        storageUrl: publicUrl,
+                        ...(uploadToken ? { uploadToken } : {})
                     })
                 });
 

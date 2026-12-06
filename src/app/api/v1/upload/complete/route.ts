@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { saveImage, rateLimit } from '@/lib/db';
 import { sendLog, uploadToTelegram, sendMessage } from '@/lib/telegram';
 import { downloadFromR2 } from '@/lib/r2';
+import { finishHFUpload, HFUploadError } from '@/lib/hf-storage';
 
 export async function POST(req: NextRequest) {
     const ip = req.headers.get('x-forwarded-for') || 'anonymous';
@@ -23,8 +24,29 @@ export async function POST(req: NextRequest) {
         });
     }
 
+    let isHFUpload = false;
     try {
         const body = await req.json();
+        // Keep accepting outstanding HF tickets after a write-provider rollback.
+        isHFUpload = body != null && Object.prototype.hasOwnProperty.call(body, 'uploadToken');
+        if (isHFUpload) {
+            const { record, created } = await finishHFUpload(body.uploadToken, 'v1');
+            const { id, created_at, metadata } = record;
+            const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
+                (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
+            const publicUrl = `${baseUrl}/i/${id}`;
+
+            if (created) {
+                await sendLog(`📦 <b>New Web Direct Upload (HF)</b>\n\nID: ${id}\nType: ${metadata.type}\nSize: ${(metadata.size / 1024 / 1024).toFixed(2)} MB\nLink: ${publicUrl}`)
+                    .catch(() => console.error('HF v1 completion log failed'));
+            }
+
+            return NextResponse.json({
+                success: true,
+                data: { id, url: publicUrl, direct_url: `${publicUrl}.jpg`, timestamp: created_at }
+            });
+        }
+
         const { id, objectKey, fileSize, contentType, storageUrl } = body;
 
         if (!id || !objectKey || !fileSize || !contentType) {
@@ -150,6 +172,18 @@ export async function POST(req: NextRequest) {
         });
 
     } catch (error: any) {
+        if (error instanceof HFUploadError) {
+            return NextResponse.json({
+                success: false,
+                error: { code: error.code, message: error.message }
+            }, { status: error.status });
+        }
+        if (isHFUpload) {
+            return NextResponse.json({
+                success: false,
+                error: { code: 'INTERNAL_ERROR', message: 'Failed to complete upload' }
+            }, { status: 500 });
+        }
         console.error('Upload complete error:', error);
         await sendLog(`❌ <b>Web Upload Complete Error</b>\n\nError: ${error.message || error}`);
         return NextResponse.json({

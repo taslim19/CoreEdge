@@ -17,6 +17,10 @@ const useCloud = () => !!redis;
 export interface ImageRecord {
     id: string;
     telegram_file_id: string;
+    storage_type?: 'telegram' | 'r2' | 'hf';
+    storage_url?: string;
+    storage_bucket?: string;
+    storage_key?: string;
     created_at: number;
     views: number;
     metadata: {
@@ -33,49 +37,68 @@ async function ensureLocalDb() {
     }
 }
 
-export async function saveImage(record: any, source: 'web' | 'bot' = 'web', userId?: string | number) {
-    if (useCloud() && redis) {
-        // Use HSET to store as a single Hash object in Redis
-        const pipeline = redis.pipeline();
-        pipeline.hset(`snap:${record.id}`, {
-            ...record,
-            views: 0,
-            metadata: JSON.stringify(record.metadata)
-        });
+export function hasSharedImageDatabase(): boolean {
+    return redis !== null;
+}
 
-        // 1. Total Uploads
-        pipeline.incr('stats:total_uploads');
+export async function getStoredImage(id: string): Promise<ImageRecord | null> {
+    if (!redis) return null;
+    const data = await redis.hgetall<Record<string, unknown>>(`snap:${id}`);
+    if (!data || !data.telegram_file_id || !data.metadata) return null;
+    return {
+        ...data,
+        id,
+        views: Number(data.views ?? 0),
+        created_at: Number(data.created_at),
+        metadata: typeof data.metadata === 'string' ? JSON.parse(data.metadata) : data.metadata
+    } as ImageRecord;
+}
 
-        // 2. Source specific stats
-        // 2. Source specific stats
-        if (source === 'web') {
-            pipeline.incr('stats:web_uploads');
-        } else if (source === 'bot') {
-            pipeline.incr('stats:bot_uploads');
-            if (userId) {
-                // 3. Unique Users (only for bot users usually)
-                pipeline.sadd('stats:users', userId);
-            }
-        }
+// All Redis writers go through the same atomic check so an old in-flight
+// upload cannot overwrite an HF record and an HF upload never replaces an old link.
+const SAVE_IMAGE = `
+local provider = redis.call('HGET', KEYS[1], 'storage_type')
+local prior = redis.call('HGET', KEYS[1], 'telegram_file_id')
+if ARGV[1] == 'hf' and prior then
+    if provider == 'hf' and redis.call('HGET', KEYS[1], 'storage_bucket') == ARGV[2]
+        and redis.call('HGET', KEYS[1], 'storage_key') == ARGV[3] then
+        return 2
+    end
+    return 0
+end
+if provider == 'hf' then return 0 end
+redis.call('HSET', KEYS[1], unpack(ARGV, 5))
+redis.call('INCR', KEYS[2])
+redis.call('INCR', KEYS[3])
+redis.call('INCR', KEYS[4])
+if ARGV[4] ~= '' then redis.call('SADD', KEYS[5], ARGV[4]) end
+return 1`;
 
-        // 3. Media Type stats
+export class ImageAlreadyExistsError extends Error {}
+
+export async function saveImage(record: any, source: 'web' | 'bot' = 'web', userId?: string | number): Promise<boolean> {
+    if (redis) {
+        const fields = Object.entries({ ...record, views: 0, metadata: JSON.stringify(record.metadata) })
+            .filter(([, value]) => value !== undefined && value !== null)
+            .flatMap(([key, value]) => [key, String(value)]);
         const type = record.metadata.type || '';
-        if (type.startsWith('video/') || type === 'image/gif') {
-            pipeline.incr('stats:videos');
-        } else {
-            pipeline.incr('stats:images');
-        }
-
-        await pipeline.exec();
-        return;
+        const mediaCounter = type.startsWith('video/') || type === 'image/gif' ? 'stats:videos' : 'stats:images';
+        const saved = await redis.eval<string[], number>(SAVE_IMAGE, [
+            `snap:${record.id}`, 'stats:total_uploads', `stats:${source}_uploads`, mediaCounter, 'stats:users'
+        ], [record.storage_type ?? '', record.storage_bucket ?? '', record.storage_key ?? '',
+            source === 'bot' && userId ? String(userId) : '', ...fields]);
+        if (saved === 0) throw new ImageAlreadyExistsError('This link name is already in use.');
+        return saved === 1;
     }
 
+    if (record.storage_type === 'hf') throw new Error('Hugging Face storage requires Upstash Redis.');
     await ensureLocalDb();
     const content = await fs.readFile(DB_PATH, 'utf-8');
     const db = JSON.parse(content);
     db.images.push({ ...record, views: 0 });
     // Local DB stats not really needed as this is mostly for the bot which runs with Redis
     await fs.writeFile(DB_PATH, JSON.stringify(db, null, 2));
+    return true;
 }
 
 export async function getStats() {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getImage } from '@/lib/db';
 import { getTelegramFileUrl } from '@/lib/telegram';
+import { streamHFObject } from '@/lib/hf-storage';
 
 export const runtime = 'nodejs';
 
@@ -25,19 +26,29 @@ export async function GET(
         const isTelegramBot = userAgent.toLowerCase().includes('telegrambot');
 
         // Get file URL based on storage type
-        let fileUrl: string;
-        const storageType = (record as any).storage_type;
-        const storageUrl = (record as any).storage_url as string | undefined;
+        const storageType = record.storage_type;
+        const storageUrl = record.storage_url;
 
+        let fileUrl = '';
         if (storageType === 'r2' && storageUrl) {
-            // Use R2 public URL
             fileUrl = storageUrl;
-        } else {
-            // Default to Telegram
+        } else if (storageType !== 'hf') {
             fileUrl = await getTelegramFileUrl(record.telegram_file_id);
         }
 
         const proxyImage = async () => {
+            if (storageType === 'hf') {
+                if (!record.storage_bucket || !record.storage_key) {
+                    return new NextResponse('Media unavailable', { status: 502 });
+                }
+                try {
+                    return await streamHFObject(record.storage_bucket, record.storage_key,
+                        record.metadata?.type, req.headers.get('range'), req.signal);
+                } catch {
+                    // Do not log or return provider URLs or credentials.
+                    return new NextResponse('Media unavailable', { status: 502 });
+                }
+            }
             try {
                 const headers = new Headers();
                 headers.set('Cache-Control', 'public, max-age=31536000, immutable');

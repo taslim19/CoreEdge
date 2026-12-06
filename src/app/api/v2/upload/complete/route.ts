@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { saveImage, rateLimit, getUserWebhooks, triggerWebhook } from '@/lib/db';
 import { sendLog } from '@/lib/telegram';
 import { authenticateRequest } from '@/lib/auth';
+import { finishHFUpload, HFUploadError } from '@/lib/hf-storage';
 
 export const runtime = 'nodejs';
 
@@ -47,8 +48,58 @@ export async function POST(req: NextRequest) {
         });
     }
 
+    const headers = {
+        'X-RateLimit-Limit': (limit.limit ?? rateLimitValue).toString(),
+        'X-RateLimit-Remaining': (limit.remaining ?? 0).toString()
+    };
+
+    let isHFUpload = false;
     try {
         const body = await req.json();
+        // Keep accepting outstanding HF tickets after a write-provider rollback.
+        isHFUpload = body != null && Object.prototype.hasOwnProperty.call(body, 'uploadToken');
+        if (isHFUpload) {
+            const { record, created } = await finishHFUpload(body.uploadToken, 'v2', auth?.userId);
+            const { id, created_at, metadata, user_id } = record;
+            const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ||
+                (req.headers.get('host') ? `http://${req.headers.get('host')}` : '');
+            const publicUrl = `${baseUrl}/i/${id}`;
+
+            if (created) {
+                const authInfo = auth?.apiKey ? `API Key: ${auth.apiKey.prefix}...` : user_id ? `User: ${user_id}` : 'Anonymous';
+                await sendLog(`🌐 <b>New API v2 Direct Upload (HF)</b>\n\n${authInfo}\nType: ${metadata.type}\nSize: ${(metadata.size / 1024 / 1024).toFixed(2)} MB\nLink: ${publicUrl}`)
+                    .catch(() => console.error('HF v2 completion log failed'));
+
+                if (user_id) {
+                    try {
+                        const webhooks = await getUserWebhooks(user_id);
+                        for (const webhook of webhooks) {
+                            await triggerWebhook(webhook, 'upload', {
+                                id,
+                                url: publicUrl,
+                                size: metadata.size,
+                                type: metadata.type,
+                                created_at
+                            }).catch(() => console.error('HF v2 completion webhook failed'));
+                        }
+                    } catch {
+                        console.error('HF v2 completion webhook lookup failed');
+                    }
+                }
+            }
+
+            return NextResponse.json({
+                success: true,
+                data: {
+                    id,
+                    url: publicUrl,
+                    direct_url: `${publicUrl}.jpg`,
+                    timestamp: created_at,
+                    authenticated: !!auth
+                }
+            }, { headers });
+        }
+
         const { id, objectKey, fileSize, contentType, storageUrl } = body;
 
         if (!id || !objectKey || !fileSize || !contentType) {
@@ -111,13 +162,20 @@ export async function POST(req: NextRequest) {
                 timestamp: record.created_at,
                 authenticated: !!auth
             }
-        }, {
-            headers: {
-                'X-RateLimit-Limit': (limit.limit ?? rateLimitValue).toString(),
-                'X-RateLimit-Remaining': (limit.remaining ?? 0).toString()
-            }
-        });
+        }, { headers });
     } catch (error: any) {
+        if (error instanceof HFUploadError) {
+            return NextResponse.json({
+                success: false,
+                error: { code: error.code, message: error.message }
+            }, { status: error.status });
+        }
+        if (isHFUpload) {
+            return NextResponse.json({
+                success: false,
+                error: { code: 'INTERNAL_ERROR', message: 'Failed to complete upload' }
+            }, { status: 500 });
+        }
         console.error('Upload complete error:', error);
         await sendLog(`❌ <b>API v2 Direct Upload Complete Error</b>\n\nError: ${error.message || error}`);
         return NextResponse.json({
